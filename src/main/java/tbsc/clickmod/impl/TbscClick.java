@@ -34,6 +34,7 @@ import tbsc.clickmod.IRayTrace;
 public class TbscClick implements IClick {
 
     public static final String MODID = "tbscclick";
+    public static TbscClick INSTANCE;
 
     public static KeyBinding keyToggleRight;
     public static KeyBinding keyToggleLeft;
@@ -91,6 +92,7 @@ public class TbscClick implements IClick {
 
     @Mod.EventHandler
     public void onPreInit(FMLPreInitializationEvent event) {
+        INSTANCE = this;
         compat = new Compat(this);
 
         MinecraftForge.EVENT_BUS.register(this);
