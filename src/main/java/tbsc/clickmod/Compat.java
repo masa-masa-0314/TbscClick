@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Because this mod supports multiple versions of Minecraft at the same time, this support class will contain as much
@@ -29,6 +31,11 @@ public class Compat {
     boolean holdRightWasPressed = false;
     private int leftCooldown = 0;
     private int rightCooldown = 0;
+    private int smartCooldown = -1;
+    private int viewJitterCooldown = 0;
+    private float anchorYaw = 0.0F;
+    private float anchorPitch = 0.0F;
+    private boolean wasAnyClickingActive = false;
 
     public Compat(TbscClick mod) {
         this.mod = mod;
@@ -36,12 +43,21 @@ public class Compat {
 
     public void onTick() {
         if (!mod.isGamePaused()) {
+            Random rnd = ThreadLocalRandom.current();
+            boolean anyClickingActive = shouldLeftClick || shouldSmartAttack || shouldRightClick;
+            if (anyClickingActive && !wasAnyClickingActive) {
+                anchorYaw = mod.getPlayerYaw();
+                anchorPitch = mod.getPlayerPitch();
+                viewJitterCooldown = 0;
+            }
+            wasAnyClickingActive = anyClickingActive;
+
             /* AUTO LEFT CLICK */
 
             if (shouldLeftClick) {
-                if (leftCooldown == 0) {
+                if (leftCooldown <= 0) {
                     leftClick(false);
-                    leftCooldown = clickTickInterval - 1;
+                    leftCooldown = nextCooldownTicks(clickTickInterval, mod.getClickJitterMaxTicks(), rnd) - 1;
                 } else {
                     leftCooldown--;
                 }
@@ -50,7 +66,19 @@ public class Compat {
             /* SMART ATTACK */
 
             if (shouldSmartAttack) {
-                leftClick(true);
+                if (mod.getSmartAttackCooldown() == 1.0F) {
+                    if (smartCooldown < 0) {
+                        smartCooldown = nextSmartDelayTicks(mod.getSmartAttackJitterTicks(), rnd);
+                    }
+                    if (smartCooldown <= 0) {
+                        leftClick(true);
+                        smartCooldown = -1;
+                    } else {
+                        smartCooldown--;
+                    }
+                } else {
+                    smartCooldown = -1;
+                }
             }
 
             /* AUTO RIGHT CLICK */
@@ -60,11 +88,31 @@ public class Compat {
                     // Right clicking has probably caused a GUI to open, stop auto clicking
                     mod.sendMessage("Auto right clicking has stopped because a GUI opened");
                     shouldRightClick = false;
-                } else if (rightCooldown == 0) {
+                } else if (rightCooldown <= 0) {
                     mcReflRightClick();
-                    rightCooldown = clickTickInterval - 1;
+                    rightCooldown = nextCooldownTicks(clickTickInterval, mod.getClickJitterMaxTicks(), rnd) - 1;
                 } else {
                     rightCooldown--;
+                }
+            }
+
+            /* BOUNDED VIEW JITTER */
+
+            if (anyClickingActive && mod.isInGame() && mod.isViewJitterEnabled()) {
+                if (viewJitterCooldown <= 0) {
+                    float[] next = stepView(
+                            mod.getPlayerYaw(),
+                            mod.getPlayerPitch(),
+                            anchorYaw,
+                            anchorPitch,
+                            mod.getViewJitterMaxYawDeg(),
+                            mod.getViewJitterMaxPitchDeg(),
+                            mod.getViewJitterStepDeg(),
+                            rnd);
+                    mod.setPlayerLook(next[0], next[1]);
+                    viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd) - 1;
+                } else {
+                    viewJitterCooldown--;
                 }
             }
 
@@ -255,5 +303,66 @@ public class Compat {
         if (holdingRightButton) {
             mod.setHoldButton(mod.getUseKey(), true);
         }
+    }
+
+    public static int nextCooldownTicks(int baseTicks, int jitterMaxTicks, Random rnd) {
+        int base = Math.max(1, baseTicks);
+        if (jitterMaxTicks <= 0) {
+            return base;
+        }
+        int delta = (int) Math.round((rnd.nextDouble() - rnd.nextDouble()) * jitterMaxTicks);
+        return Math.max(1, base + delta);
+    }
+
+    public static int nextSmartDelayTicks(int smartJitterTicks, Random rnd) {
+        if (smartJitterTicks <= 0) {
+            return 0;
+        }
+        return rnd.nextInt(smartJitterTicks + 1);
+    }
+
+    public static int nextViewIntervalTicks(int baseTicks, Random rnd) {
+        int base = Math.max(1, baseTicks);
+        double factor = 0.75D + rnd.nextDouble() * 0.50D;
+        return Math.max(1, (int) Math.round(base * factor));
+    }
+
+    public static float[] stepView(
+            float currentYaw,
+            float currentPitch,
+            float anchorYaw,
+            float anchorPitch,
+            double maxYawDeg,
+            double maxPitchDeg,
+            double stepDeg,
+            Random rnd) {
+        float nextYaw = stepAxis(currentYaw, anchorYaw, (float) Math.max(0.0D, maxYawDeg),
+                (float) Math.max(0.0D, stepDeg), rnd);
+        float nextPitch = stepAxis(currentPitch, anchorPitch, (float) Math.max(0.0D, maxPitchDeg),
+                (float) Math.max(0.0D, stepDeg), rnd);
+        if (nextPitch > 90.0F) {
+            nextPitch = 90.0F;
+        } else if (nextPitch < -90.0F) {
+            nextPitch = -90.0F;
+        }
+        return new float[] { nextYaw, nextPitch };
+    }
+
+    private static float stepAxis(float current, float anchor, float maxDrift, float maxStep, Random rnd) {
+        if (maxDrift <= 0.0F || maxStep <= 0.0F) {
+            return current;
+        }
+        float minBound = anchor - maxDrift;
+        float maxBound = anchor + maxDrift;
+        float offset = current - anchor;
+        float bias = -0.25F * (offset / maxDrift);
+        float delta = ((rnd.nextFloat() * 2.0F - 1.0F) + bias) * maxStep;
+        float candidate = current + delta;
+        if (candidate < minBound) {
+            candidate = minBound + rnd.nextFloat() * Math.min(maxStep, maxDrift * 0.25F);
+        } else if (candidate > maxBound) {
+            candidate = maxBound - rnd.nextFloat() * Math.min(maxStep, maxDrift * 0.25F);
+        }
+        return candidate;
     }
 }

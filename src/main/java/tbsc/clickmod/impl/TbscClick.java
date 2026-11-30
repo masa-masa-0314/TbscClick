@@ -54,6 +54,14 @@ public class TbscClick implements IClick {
     private static final int DEF_MIN_TICKS = 1;
     private int minTicksBetweenClicks = DEF_MIN_TICKS;
 
+    private int clickJitterMaxTicks = 2;
+    private int smartAttackJitterTicks = 4;
+    private boolean enableViewJitter = true;
+    private double viewJitterMaxYawDeg = 0.6D;
+    private double viewJitterMaxPitchDeg = 0.4D;
+    private double viewJitterStepDeg = 0.18D;
+    private int viewJitterIntervalTicks = 13;
+
     private Minecraft minecraft = null;
     public static Configuration config;
 
@@ -105,6 +113,23 @@ public class TbscClick implements IClick {
                 "The maximal auto click interval possible before looping back to the minimum", 1, 9999999).getInt();
         minTicksBetweenClicks = config.get(Configuration.CATEGORY_GENERAL, KEY_MIN_TICKS, DEF_MIN_TICKS,
                 "The minimal auto click interval", 1, 9999999).getInt();
+        clickJitterMaxTicks = config.get(Configuration.CATEGORY_GENERAL, "clickJitterMaxTicks", 2,
+                "Symmetric random jitter (+/- ticks) added to click interval (0 to disable)", 0, 100).getInt();
+        smartAttackJitterTicks = config.get(Configuration.CATEGORY_GENERAL, "smartAttackJitterTicks", 4,
+                "Random extra delay ticks (0..N) after smart attack cooldown reaches 100%", 0, 100).getInt();
+        enableViewJitter = config.get(Configuration.CATEGORY_GENERAL, "enableViewJitter", true,
+                "Enable bounded random camera yaw/pitch micro-jitter while auto-clicking").getBoolean();
+        viewJitterMaxYawDeg = config.get(Configuration.CATEGORY_GENERAL, "viewJitterMaxYawDeg", 0.6D,
+                "Maximum yaw drift in degrees from the anchor angle when toggled on", 0.0D, 15.0D).getDouble();
+        viewJitterMaxPitchDeg = config.get(Configuration.CATEGORY_GENERAL, "viewJitterMaxPitchDeg", 0.4D,
+                "Maximum pitch drift in degrees from the anchor angle when toggled on", 0.0D, 15.0D).getDouble();
+        viewJitterStepDeg = config.get(Configuration.CATEGORY_GENERAL, "viewJitterStepDeg", 0.18D,
+                "Maximum single-step yaw/pitch change in degrees", 0.0D, 5.0D).getDouble();
+        viewJitterIntervalTicks = config.get(Configuration.CATEGORY_GENERAL, "viewJitterIntervalTicks", 13,
+                "Base interval in ticks between camera micro-adjustments", 1, 200).getInt();
+        if (config.hasChanged()) {
+            config.save();
+        }
     }
 
     @SubscribeEvent
@@ -226,6 +251,49 @@ public class TbscClick implements IClick {
     @Override
     public int getMinTicksBetweenClicks() {
         return minTicksBetweenClicks;
+    }
+
+    public int getClickJitterMaxTicks() {
+        return clickJitterMaxTicks;
+    }
+
+    public int getSmartAttackJitterTicks() {
+        return smartAttackJitterTicks;
+    }
+
+    public boolean isViewJitterEnabled() {
+        return enableViewJitter;
+    }
+
+    public double getViewJitterMaxYawDeg() {
+        return viewJitterMaxYawDeg;
+    }
+
+    public double getViewJitterMaxPitchDeg() {
+        return viewJitterMaxPitchDeg;
+    }
+
+    public double getViewJitterStepDeg() {
+        return viewJitterStepDeg;
+    }
+
+    public int getViewJitterIntervalTicks() {
+        return viewJitterIntervalTicks;
+    }
+
+    public float getPlayerYaw() {
+        return minecraft.player != null ? minecraft.player.rotationYaw : 0.0F;
+    }
+
+    public float getPlayerPitch() {
+        return minecraft.player != null ? minecraft.player.rotationPitch : 0.0F;
+    }
+
+    public void setPlayerLook(float yaw, float pitch) {
+        if (minecraft.player != null) {
+            minecraft.player.rotationYaw = yaw;
+            minecraft.player.rotationPitch = pitch;
+        }
     }
 
     @Override
