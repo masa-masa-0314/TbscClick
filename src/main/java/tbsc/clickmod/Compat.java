@@ -220,6 +220,7 @@ public class Compat {
                                     mod.getAutoAimFovDeg(),
                                     mod.getAutoAimOffsetFactor(),
                                     mod.getAutoAimDurationTicks(),
+                                    mod.getAutoAimSearchDelayMs(),
                                     mod.isAutoAimHostileOnly(),
                                     mod.isAutoAimIgnoreWalls(),
                                     rnd);

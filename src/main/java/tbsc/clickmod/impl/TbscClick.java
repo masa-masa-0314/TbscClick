@@ -81,6 +81,7 @@ public class TbscClick implements IClick {
     private double autoAimRange = 4.2D;
     private double autoAimFovDeg = 90.0D;
     private int autoAimDurationTicks = 8;
+    private int autoAimSearchDelayMs = 1200;
     private double autoAimOffsetFactor = 0.35D;
     private boolean autoAimHostileOnly = true;
     private boolean autoAimIgnoreWalls = false;
@@ -179,6 +180,8 @@ public class TbscClick implements IClick {
                 "Field of view (degrees) around current view to acquire mob targets", 10.0D, 360.0D).getDouble();
         autoAimDurationTicks = config.get(Configuration.CATEGORY_GENERAL, "autoAimDurationTicks", 8,
                 "Base duration in ticks for smooth human-like auto-aim mouse movement", 2, 40).getInt();
+        autoAimSearchDelayMs = config.get(Configuration.CATEGORY_GENERAL, "autoAimSearchDelayMs", 1200,
+                "Delay (ms) without aiming at any mob before searching for a new target", 0, 10000).getInt();
         autoAimOffsetFactor = config.get(Configuration.CATEGORY_GENERAL, "autoAimOffsetFactor", 0.35D,
                 "Random offset factor inside mob hitbox (0.0 = center, 0.35 = natural spread)", 0.0D, 0.45D).getDouble();
         autoAimHostileOnly = config.get(Configuration.CATEGORY_GENERAL, "autoAimHostileOnly", true,
@@ -415,6 +418,10 @@ public class TbscClick implements IClick {
 
     public int getAutoAimDurationTicks() {
         return autoAimDurationTicks;
+    }
+
+    public int getAutoAimSearchDelayMs() {
+        return autoAimSearchDelayMs;
     }
 
     public double getAutoAimOffsetFactor() {

@@ -63,6 +63,7 @@ public class TbscConfigScreen extends GuiScreen {
         addDouble(2, "autoAimRange", "索敌距离 (格)", "搜索怪物目标的最大距离", 4.2D, 1.0D, 6.0D, 1);
         addDouble(2, "autoAimFovDeg", "索敌视野角度 (°)", "仅锁定当前视角前方该角度范围内的目标", 90.0D, 10.0D, 360.0D, 0);
         addInt(2, "autoAimDurationTicks", "瞄准轨迹耗时 (Tick)", "平滑转向目标的基础耗时，越小越快", 8, 2, 30);
+        addInt(2, "autoAimSearchDelayMs", "空靶搜寻延迟 (ms)", "击杀或失去目标且未瞄准怪物超过该时间后才搜寻新目标 (±25%)", 1200, 0, 10000);
         addDouble(2, "autoAimOffsetFactor", "碰撞箱随机落点幅度", "0=纯中心点；越大越随机偏移 (推荐 0.30~0.40)", 0.35D, 0.0D, 0.45D, 2);
         addBool(2, "autoAimHostileOnly", "仅瞄准敌对生物", "开启只瞄准敌对怪物 (IMob)；关闭也可瞄准动物", true);
         addBool(2, "autoAimIgnoreWalls", "穿墙索敌", "开启后即使怪物被方块遮挡也会尝试瞄准", false);

@@ -29,11 +29,15 @@ public final class AutoAimHelper {
     private int step = 0;
     private int totalSteps = 8;
     private float arcAmp = 0.0F;
+    private long noTargetSinceMs = 0L;
+    private long nextSearchAllowedAtMs = 0L;
 
     public void reset() {
         currentTargetId = -1;
         resampleCooldown = 0;
         trajectoryActive = false;
+        noTargetSinceMs = 0L;
+        nextSearchAllowedAtMs = 0L;
     }
 
     public boolean isTrajectoryActive() {
@@ -41,7 +45,8 @@ public final class AutoAimHelper {
     }
 
     /**
-     * Steps camera smoothly toward a valid mob target if needed.
+     * Steps camera smoothly toward a valid mob target only after no valid mob has been
+     * under the crosshair for {@code searchDelayMs} (+/-25%).
      *
      * @return {@code float[]{newYaw, newPitch}} when camera was updated, or {@code null} if no update needed.
      */
@@ -53,6 +58,7 @@ public final class AutoAimHelper {
             double fovDeg,
             double offsetFactor,
             int durationTicks,
+            int searchDelayMs,
             boolean hostileOnly,
             boolean ignoreWalls,
             Random rnd) {
@@ -61,10 +67,44 @@ public final class AutoAimHelper {
             return null;
         }
 
-        EntityLivingBase target = findBestTarget(mc, curYaw, curPitch, range, fovDeg, hostileOnly, ignoreWalls);
-        if (target == null) {
-            reset();
+        // If crosshair is already on a valid alive target, reset idle timer and do not search/move.
+        if (isValidTarget(mc, mc.pointedEntity, range, hostileOnly, ignoreWalls)) {
+            currentTargetId = mc.pointedEntity.getEntityId();
+            noTargetSinceMs = 0L;
+            nextSearchAllowedAtMs = 0L;
+            trajectoryActive = false;
             return null;
+        }
+
+        long now = System.currentTimeMillis();
+        EntityLivingBase target = null;
+
+        if (trajectoryActive && currentTargetId >= 0) {
+            Entity existing = mc.world.getEntityByID(currentTargetId);
+            if (isValidTarget(mc, existing, range, hostileOnly, ignoreWalls)) {
+                target = (EntityLivingBase) existing;
+            } else {
+                trajectoryActive = false;
+                currentTargetId = -1;
+            }
+        }
+
+        if (target == null) {
+            if (noTargetSinceMs == 0L) {
+                noTargetSinceMs = now;
+                long delay = Math.max(0L, Math.round(Math.max(0, searchDelayMs) * (0.75D + rnd.nextDouble() * 0.50D)));
+                nextSearchAllowedAtMs = now + delay;
+                return null;
+            }
+            if (now < nextSearchAllowedAtMs) {
+                return null;
+            }
+            target = findBestTarget(mc, curYaw, curPitch, range, fovDeg, hostileOnly, ignoreWalls);
+            if (target == null) {
+                // Re-check periodically without scanning every single tick.
+                nextSearchAllowedAtMs = now + 250L;
+                return null;
+            }
         }
 
         boolean newTarget = target.getEntityId() != currentTargetId;
@@ -80,11 +120,6 @@ public final class AutoAimHelper {
             }
         } else {
             resampleCooldown--;
-        }
-
-        // If crosshair is already on this target, avoid robotic pixel-locking.
-        if (mc.pointedEntity == target && !trajectoryActive) {
-            return null;
         }
 
         AxisAlignedBB bb = target.getEntityBoundingBox();
@@ -117,6 +152,34 @@ public final class AutoAimHelper {
             trajectoryActive = false;
         }
         return next;
+    }
+
+    private static boolean isValidTarget(
+            Minecraft mc,
+            Entity e,
+            double range,
+            boolean hostileOnly,
+            boolean ignoreWalls) {
+        if (!(e instanceof EntityLivingBase)) {
+            return false;
+        }
+        EntityLivingBase living = (EntityLivingBase) e;
+        if (living == mc.player || !living.isEntityAlive() || living.isInvisible()) {
+            return false;
+        }
+        if (living instanceof EntityPlayer || living instanceof EntityArmorStand) {
+            return false;
+        }
+        if (living instanceof EntityTameable && ((EntityTameable) living).isTamed()) {
+            return false;
+        }
+        if (hostileOnly && !(living instanceof IMob)) {
+            return false;
+        }
+        if (mc.player.getDistanceSq(living) > range * range) {
+            return false;
+        }
+        return ignoreWalls || mc.player.canEntityBeSeen(living);
     }
 
     private static EntityLivingBase findBestTarget(
