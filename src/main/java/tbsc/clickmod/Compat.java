@@ -40,9 +40,30 @@ public class Compat {
     private boolean wasAnyClickingActive = false;
     private boolean wasInGui = false;
     private long guiResumeAtMs = 0L;
+    private volatile boolean serverViewAdjusted = false;
+    private boolean pendingServerRestore = false;
+    private boolean restoreActive = false;
+    private long restoreDelayDoneAtMs = 0L;
+    private float restoreStartYaw = 0.0F;
+    private float restoreStartPitch = 0.0F;
+    private int restoreStep = 0;
+    private int restoreTotalSteps = 10;
+    private float restoreArcAmp = 0.0F;
 
     public Compat(TbscClick mod) {
         this.mod = mod;
+    }
+
+    public void onServerPosLook() {
+        if ((shouldLeftClick || shouldSmartAttack || shouldRightClick) && mod.isRestoreServerViewEnabled()) {
+            serverViewAdjusted = true;
+        }
+    }
+
+    public void resetServerViewState() {
+        serverViewAdjusted = false;
+        pendingServerRestore = false;
+        restoreActive = false;
     }
 
     public void onTick() {
@@ -63,7 +84,7 @@ public class Compat {
                 wasInGui = true;
             } else if (wasInGui) {
                 wasInGui = false;
-                int delayMs = mod.getGuiResumeDelayMs();
+                int delayMs = randomBetween(mod.getGuiResumeMinDelayMs(), mod.getGuiResumeMaxDelayMs(), rnd);
                 guiResumeAtMs = delayMs > 0 ? System.currentTimeMillis() + delayMs : 0L;
             }
             boolean guiCooldownPassed = !mod.isPauseAutoAttackInGui() || System.currentTimeMillis() >= guiResumeAtMs;
@@ -114,37 +135,97 @@ public class Compat {
                 }
             }
 
-            /* BOUNDED VIEW JITTER */
+            /* SERVER VIEW RESTORE & BOUNDED VIEW JITTER */
 
-            if (anyClickingActive && inGame && guiCooldownPassed && mod.isViewJitterEnabled()) {
+            if (anyClickingActive && inGame) {
                 float curYaw = mod.getPlayerYaw();
                 float curPitch = mod.getPlayerPitch();
-                if (hasManualLookChange(curYaw, curPitch, lastAppliedYaw, lastAppliedPitch)) {
-                    // Player moved the camera manually: follow them instead of snapping back.
-                    anchorYaw = curYaw;
-                    anchorPitch = curPitch;
-                    lastAppliedYaw = curYaw;
-                    lastAppliedPitch = curPitch;
-                    viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
-                } else if (viewJitterCooldown <= 0) {
-                    if (rnd.nextDouble() < mod.getViewJitterChance()) {
-                        float[] next = stepView(
-                                curYaw,
-                                curPitch,
+
+                if (serverViewAdjusted) {
+                    serverViewAdjusted = false;
+                    if (mod.isRestoreServerViewEnabled()
+                            && angleDistanceDeg(curYaw, curPitch, anchorYaw, anchorPitch) >= mod.getServerViewRestoreThresholdDeg()) {
+                        pendingServerRestore = true;
+                        restoreActive = false;
+                        int waitMs = randomBetween(
+                                mod.getServerViewRestoreMinDelayMs(),
+                                mod.getServerViewRestoreMaxDelayMs(),
+                                rnd);
+                        restoreDelayDoneAtMs = System.currentTimeMillis() + waitMs;
+                        lastAppliedYaw = curYaw;
+                        lastAppliedPitch = curPitch;
+                    }
+                }
+
+                if (pendingServerRestore) {
+                    if (hasManualLookChange(curYaw, curPitch, lastAppliedYaw, lastAppliedPitch)) {
+                        // Player moved the camera manually during the reaction window: follow player.
+                        pendingServerRestore = false;
+                        restoreActive = false;
+                        anchorYaw = curYaw;
+                        anchorPitch = curPitch;
+                        lastAppliedYaw = curYaw;
+                        lastAppliedPitch = curPitch;
+                        viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
+                    } else if (System.currentTimeMillis() >= restoreDelayDoneAtMs) {
+                        if (!restoreActive) {
+                            restoreActive = true;
+                            restoreStartYaw = curYaw;
+                            restoreStartPitch = curPitch;
+                            restoreStep = 0;
+                            int baseDur = Math.max(2, mod.getServerViewRestoreDurationTicks());
+                            restoreTotalSteps = Math.max(2, baseDur + rnd.nextInt(5) - 2);
+                            restoreArcAmp = (rnd.nextFloat() * 2.0F - 1.0F) * 1.8F;
+                        }
+                        restoreStep++;
+                        float[] next = stepHumanRestore(
+                                restoreStartYaw,
+                                restoreStartPitch,
                                 anchorYaw,
                                 anchorPitch,
-                                mod.getViewJitterMaxYawDeg(),
-                                mod.getViewJitterMaxPitchDeg(),
-                                mod.getViewJitterStepDeg(),
+                                restoreStep,
+                                restoreTotalSteps,
+                                restoreArcAmp,
                                 rnd);
                         mod.setPlayerLook(next[0], next[1]);
                         lastAppliedYaw = next[0];
                         lastAppliedPitch = next[1];
+                        if (restoreStep >= restoreTotalSteps) {
+                            pendingServerRestore = false;
+                            restoreActive = false;
+                            viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
+                        }
                     }
-                    viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd) - 1;
-                } else {
-                    viewJitterCooldown--;
+                } else if (guiCooldownPassed && mod.isViewJitterEnabled()) {
+                    if (hasManualLookChange(curYaw, curPitch, lastAppliedYaw, lastAppliedPitch)) {
+                        // Player moved the camera manually: follow them instead of snapping back.
+                        anchorYaw = curYaw;
+                        anchorPitch = curPitch;
+                        lastAppliedYaw = curYaw;
+                        lastAppliedPitch = curPitch;
+                        viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
+                    } else if (viewJitterCooldown <= 0) {
+                        if (rnd.nextDouble() < mod.getViewJitterChance()) {
+                            float[] next = stepView(
+                                    curYaw,
+                                    curPitch,
+                                    anchorYaw,
+                                    anchorPitch,
+                                    mod.getViewJitterMaxYawDeg(),
+                                    mod.getViewJitterMaxPitchDeg(),
+                                    mod.getViewJitterStepDeg(),
+                                    rnd);
+                            mod.setPlayerLook(next[0], next[1]);
+                            lastAppliedYaw = next[0];
+                            lastAppliedPitch = next[1];
+                        }
+                        viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd) - 1;
+                    } else {
+                        viewJitterCooldown--;
+                    }
                 }
+            } else if (!anyClickingActive) {
+                resetServerViewState();
             }
 
             /* HOLD RIGHT CLICK */
@@ -346,7 +427,58 @@ public class Compat {
     }
 
     public static boolean hasManualLookChange(float curYaw, float curPitch, float lastYaw, float lastPitch) {
-        return Math.abs(curYaw - lastYaw) > 0.05F || Math.abs(curPitch - lastPitch) > 0.05F;
+        return Math.abs(wrapDegrees(curYaw - lastYaw)) > 0.05F || Math.abs(curPitch - lastPitch) > 0.05F;
+    }
+
+    public static int randomBetween(int minMs, int maxMs, Random rnd) {
+        int lo = Math.max(0, minMs);
+        int hi = Math.max(lo, maxMs);
+        return lo == hi ? lo : lo + rnd.nextInt(hi - lo + 1);
+    }
+
+    public static double angleDistanceDeg(float yawA, float pitchA, float yawB, float pitchB) {
+        double dy = wrapDegrees(yawA - yawB);
+        double dp = pitchA - pitchB;
+        return Math.sqrt(dy * dy + dp * dp);
+    }
+
+    public static float wrapDegrees(float deg) {
+        float v = deg % 360.0F;
+        if (v >= 180.0F) {
+            v -= 360.0F;
+        }
+        if (v < -180.0F) {
+            v += 360.0F;
+        }
+        return v;
+    }
+
+    public static float[] stepHumanRestore(
+            float startYaw,
+            float startPitch,
+            float targetYaw,
+            float targetPitch,
+            int step,
+            int totalSteps,
+            float arcAmp,
+            Random rnd) {
+        int n = Math.max(1, totalSteps);
+        double t = Math.min(1.0D, Math.max(0.0D, (double) step / (double) n));
+        // Smoothstep ease-in-out curve for natural acceleration/deceleration.
+        double s = t * t * (3.0D - 2.0D * t);
+        float dYaw = wrapDegrees(targetYaw - startYaw);
+        float dPitch = targetPitch - startPitch;
+        float arc = t < 1.0D ? (float) (Math.sin(Math.PI * t) * arcAmp) : 0.0F;
+        float noiseYaw = t < 1.0D ? (rnd.nextFloat() - 0.5F) * 0.14F : 0.0F;
+        float noisePitch = t < 1.0D ? (rnd.nextFloat() - 0.5F) * 0.10F : 0.0F;
+        float nextYaw = startYaw + (float) (dYaw * s) + arc + noiseYaw;
+        float nextPitch = startPitch + (float) (dPitch * s) + arc * 0.35F + noisePitch;
+        if (nextPitch > 90.0F) {
+            nextPitch = 90.0F;
+        } else if (nextPitch < -90.0F) {
+            nextPitch = -90.0F;
+        }
+        return new float[] { nextYaw, nextPitch };
     }
 
     public static int nextCooldownTicks(int baseTicks, int jitterMaxTicks, Random rnd) {

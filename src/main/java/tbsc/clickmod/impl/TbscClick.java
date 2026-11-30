@@ -1,9 +1,12 @@
 package tbsc.clickmod.impl;
 
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.network.play.server.SPacketPlayerPosLook;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
@@ -19,6 +22,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import org.lwjgl.input.Keyboard;
 import tbsc.clickmod.Compat;
 import tbsc.clickmod.IClick;
@@ -65,7 +69,13 @@ public class TbscClick implements IClick {
     private double viewJitterChance = 0.35D;
     private boolean smartAttackRequireLivingEntity = true;
     private boolean pauseAutoAttackInGui = true;
-    private int guiResumeDelayMs = 1000;
+    private int guiResumeMinDelayMs = 800;
+    private int guiResumeMaxDelayMs = 1500;
+    private boolean restoreServerView = true;
+    private int serverViewRestoreMinDelayMs = 1000;
+    private int serverViewRestoreMaxDelayMs = 3000;
+    private double serverViewRestoreThresholdDeg = 1.5D;
+    private int serverViewRestoreDurationTicks = 10;
 
     private Minecraft minecraft = null;
     public static Configuration config;
@@ -138,8 +148,20 @@ public class TbscClick implements IClick {
                 "Only swing in Smart Attack mode when aiming at a living entity/mob").getBoolean();
         pauseAutoAttackInGui = config.get(Configuration.CATEGORY_GENERAL, "pauseAutoAttackInGui", true,
                 "Pause auto left click and smart attack when any GUI screen is open").getBoolean();
-        guiResumeDelayMs = config.get(Configuration.CATEGORY_GENERAL, "guiResumeDelayMs", 1000,
-                "Delay in milliseconds after closing a GUI before auto-attack resumes", 0, 10000).getInt();
+        guiResumeMinDelayMs = config.get(Configuration.CATEGORY_GENERAL, "guiResumeMinDelayMs", 800,
+                "Minimum delay in milliseconds after closing a GUI before auto-attack resumes", 0, 10000).getInt();
+        guiResumeMaxDelayMs = config.get(Configuration.CATEGORY_GENERAL, "guiResumeMaxDelayMs", 1500,
+                "Maximum delay in milliseconds after closing a GUI before auto-attack resumes", 0, 10000).getInt();
+        restoreServerView = config.get(Configuration.CATEGORY_GENERAL, "restoreServerView", true,
+                "Automatically restore camera angle when rotated by the server").getBoolean();
+        serverViewRestoreMinDelayMs = config.get(Configuration.CATEGORY_GENERAL, "serverViewRestoreMinDelayMs", 1000,
+                "Minimum reaction delay (ms) before restoring camera after server rotation", 0, 10000).getInt();
+        serverViewRestoreMaxDelayMs = config.get(Configuration.CATEGORY_GENERAL, "serverViewRestoreMaxDelayMs", 3000,
+                "Maximum reaction delay (ms) before restoring camera after server rotation", 0, 10000).getInt();
+        serverViewRestoreThresholdDeg = config.get(Configuration.CATEGORY_GENERAL, "serverViewRestoreThresholdDeg", 1.5D,
+                "Minimum angle change (degrees) required to trigger server view restore", 0.0D, 90.0D).getDouble();
+        serverViewRestoreDurationTicks = config.get(Configuration.CATEGORY_GENERAL, "serverViewRestoreDurationTicks", 10,
+                "Base duration in ticks for smooth human-like mouse return trajectory", 1, 60).getInt();
         if (config.hasChanged()) {
             config.save();
         }
@@ -150,6 +172,28 @@ public class TbscClick implements IClick {
         if (event.getModID().equals(MODID)) {
             processConfig();
         }
+    }
+
+    @SubscribeEvent
+    public void onClientConnected(FMLNetworkEvent.ClientConnectedToServerEvent event) {
+        try {
+            event.getManager().channel().pipeline().addBefore("packet_handler", "tbscclick_poslook",
+                    new ChannelInboundHandlerAdapter() {
+                        @Override
+                        public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+                            if (msg instanceof SPacketPlayerPosLook) {
+                                compat.onServerPosLook();
+                            }
+                            super.channelRead(ctx, msg);
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @SubscribeEvent
+    public void onClientDisconnected(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        compat.resetServerViewState();
     }
 
     @SubscribeEvent
@@ -306,8 +350,32 @@ public class TbscClick implements IClick {
         return pauseAutoAttackInGui;
     }
 
-    public int getGuiResumeDelayMs() {
-        return guiResumeDelayMs;
+    public int getGuiResumeMinDelayMs() {
+        return guiResumeMinDelayMs;
+    }
+
+    public int getGuiResumeMaxDelayMs() {
+        return guiResumeMaxDelayMs;
+    }
+
+    public boolean isRestoreServerViewEnabled() {
+        return restoreServerView;
+    }
+
+    public int getServerViewRestoreMinDelayMs() {
+        return serverViewRestoreMinDelayMs;
+    }
+
+    public int getServerViewRestoreMaxDelayMs() {
+        return serverViewRestoreMaxDelayMs;
+    }
+
+    public double getServerViewRestoreThresholdDeg() {
+        return serverViewRestoreThresholdDeg;
+    }
+
+    public int getServerViewRestoreDurationTicks() {
+        return serverViewRestoreDurationTicks;
     }
 
     public float getPlayerYaw() {
