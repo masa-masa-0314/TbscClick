@@ -70,7 +70,8 @@ public class Compat {
             /* SMART ATTACK */
 
             if (shouldSmartAttack) {
-                if (mod.getSmartAttackCooldown() == 1.0F) {
+                boolean targetReady = !mod.isSmartAttackRequireLivingEntity() || isAimingAtLivingEntity();
+                if (targetReady && mod.getSmartAttackCooldown() == 1.0F) {
                     if (smartCooldown < 0) {
                         smartCooldown = nextSmartDelayTicks(mod.getSmartAttackJitterTicks(), rnd);
                     }
@@ -177,12 +178,21 @@ public class Compat {
         }
     }
 
+    private boolean isAimingAtLivingEntity() {
+        IRayTrace rayTrace = mod.getRayTrace();
+        return rayTrace.isEntityTrace() && rayTrace.isLookingAtLivingEntity(mod.getMinecraft());
+    }
+
     /**
      * @param smart If true, waits until the attack cooldown is over before clicking again, despite being called.
      */
     public void leftClick(boolean smart) {
         Minecraft minecraft = mod.getMinecraft();
         IRayTrace rayTrace = mod.getRayTrace();
+        if (smart && mod.isSmartAttackRequireLivingEntity()
+                && !(rayTrace.isEntityTrace() && rayTrace.isLookingAtLivingEntity(minecraft))) {
+            return;
+        }
         mod.postClickInputEvent();
         if (!smart || mod.getSmartAttackCooldown() == 1.0F) {
             if (rayTrace.isBlockTrace() && !rayTrace.isMissType() && !rayTrace.isEmptyBlock(minecraft)) {

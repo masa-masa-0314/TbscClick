@@ -1,6 +1,7 @@
 package tbsc.clickmod.impl;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.math.RayTraceResult;
 import tbsc.clickmod.IRayTrace;
 
@@ -17,22 +18,28 @@ public class RayTrace implements IRayTrace {
 
     @Override
     public boolean isBlockTrace() {
-        return trace.typeOfHit == RayTraceResult.Type.BLOCK;
+        return trace != null && trace.typeOfHit == RayTraceResult.Type.BLOCK;
     }
 
     @Override
     public boolean isEntityTrace() {
-        return trace.typeOfHit == RayTraceResult.Type.ENTITY;
+        return trace != null && trace.typeOfHit == RayTraceResult.Type.ENTITY;
     }
 
     @Override
     public boolean isMissType() {
-        return trace.typeOfHit == RayTraceResult.Type.MISS;
+        return trace == null || trace.typeOfHit == RayTraceResult.Type.MISS;
     }
 
     @Override
     public boolean isLookingAtEntity(Minecraft minecraft) {
         return minecraft.pointedEntity != null;
+    }
+
+    @Override
+    public boolean isLookingAtLivingEntity(Minecraft minecraft) {
+        return minecraft.pointedEntity instanceof EntityLivingBase
+                && ((EntityLivingBase) minecraft.pointedEntity).isEntityAlive();
     }
 
     @Override

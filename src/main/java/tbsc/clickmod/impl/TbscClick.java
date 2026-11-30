@@ -25,7 +25,8 @@ import tbsc.clickmod.IClick;
 import tbsc.clickmod.IKeyBind;
 import tbsc.clickmod.IRayTrace;
 
-@Mod(modid = TbscClick.MODID, clientSideOnly = true, useMetadata = true)
+@Mod(modid = TbscClick.MODID, clientSideOnly = true, useMetadata = true,
+        guiFactory = "tbsc.clickmod.impl.TbscGuiFactory")
 public class TbscClick implements IClick {
 
     public static final String MODID = "tbscclick";
@@ -62,6 +63,7 @@ public class TbscClick implements IClick {
     private double viewJitterStepDeg = 0.18D;
     private int viewJitterIntervalTicks = 40;
     private double viewJitterChance = 0.35D;
+    private boolean smartAttackRequireLivingEntity = true;
 
     private Minecraft minecraft = null;
     public static Configuration config;
@@ -130,6 +132,8 @@ public class TbscClick implements IClick {
                 "Base interval in ticks between camera micro-jitter checks", 1, 1200).getInt();
         viewJitterChance = config.get(Configuration.CATEGORY_GENERAL, "viewJitterChance", 0.35D,
                 "Probability (0.0-1.0) to apply a camera micro-jitter on each check", 0.0D, 1.0D).getDouble();
+        smartAttackRequireLivingEntity = config.get(Configuration.CATEGORY_GENERAL, "smartAttackRequireLivingEntity", true,
+                "Only swing in Smart Attack mode when aiming at a living entity/mob").getBoolean();
         if (config.hasChanged()) {
             config.save();
         }
@@ -286,6 +290,10 @@ public class TbscClick implements IClick {
 
     public double getViewJitterChance() {
         return viewJitterChance;
+    }
+
+    public boolean isSmartAttackRequireLivingEntity() {
+        return smartAttackRequireLivingEntity;
     }
 
     public float getPlayerYaw() {

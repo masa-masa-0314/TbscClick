@@ -12,6 +12,7 @@ public interface IRayTrace {
     boolean isMissType();
 
     boolean isLookingAtEntity(Minecraft minecraft);
+    boolean isLookingAtLivingEntity(Minecraft minecraft);
     void leftClickEntity(Minecraft minecraft);
     boolean isEmptyBlock(Minecraft minecraft);
     void leftClickBlock(Minecraft minecraft);
