@@ -38,6 +38,8 @@ public class Compat {
     private float lastAppliedYaw = 0.0F;
     private float lastAppliedPitch = 0.0F;
     private boolean wasAnyClickingActive = false;
+    private boolean wasInGui = false;
+    private long guiResumeAtMs = 0L;
 
     public Compat(TbscClick mod) {
         this.mod = mod;
@@ -56,7 +58,16 @@ public class Compat {
             }
             wasAnyClickingActive = anyClickingActive;
 
-            boolean allowAttackInCurrentScreen = !mod.isPauseAutoAttackInGui() || mod.isInGame();
+            boolean inGame = mod.isInGame();
+            if (!inGame) {
+                wasInGui = true;
+            } else if (wasInGui) {
+                wasInGui = false;
+                int delayMs = mod.getGuiResumeDelayMs();
+                guiResumeAtMs = delayMs > 0 ? System.currentTimeMillis() + delayMs : 0L;
+            }
+            boolean guiCooldownPassed = !mod.isPauseAutoAttackInGui() || System.currentTimeMillis() >= guiResumeAtMs;
+            boolean allowAttackInCurrentScreen = (!mod.isPauseAutoAttackInGui() || inGame) && guiCooldownPassed;
 
             /* AUTO LEFT CLICK */
 
@@ -105,7 +116,7 @@ public class Compat {
 
             /* BOUNDED VIEW JITTER */
 
-            if (anyClickingActive && mod.isInGame() && mod.isViewJitterEnabled()) {
+            if (anyClickingActive && inGame && guiCooldownPassed && mod.isViewJitterEnabled()) {
                 float curYaw = mod.getPlayerYaw();
                 float curPitch = mod.getPlayerPitch();
                 if (hasManualLookChange(curYaw, curPitch, lastAppliedYaw, lastAppliedPitch)) {

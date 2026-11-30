@@ -65,6 +65,7 @@ public class TbscClick implements IClick {
     private double viewJitterChance = 0.35D;
     private boolean smartAttackRequireLivingEntity = true;
     private boolean pauseAutoAttackInGui = true;
+    private int guiResumeDelayMs = 1000;
 
     private Minecraft minecraft = null;
     public static Configuration config;
@@ -137,6 +138,8 @@ public class TbscClick implements IClick {
                 "Only swing in Smart Attack mode when aiming at a living entity/mob").getBoolean();
         pauseAutoAttackInGui = config.get(Configuration.CATEGORY_GENERAL, "pauseAutoAttackInGui", true,
                 "Pause auto left click and smart attack when any GUI screen is open").getBoolean();
+        guiResumeDelayMs = config.get(Configuration.CATEGORY_GENERAL, "guiResumeDelayMs", 1000,
+                "Delay in milliseconds after closing a GUI before auto-attack resumes", 0, 10000).getInt();
         if (config.hasChanged()) {
             config.save();
         }
@@ -301,6 +304,10 @@ public class TbscClick implements IClick {
 
     public boolean isPauseAutoAttackInGui() {
         return pauseAutoAttackInGui;
+    }
+
+    public int getGuiResumeDelayMs() {
+        return guiResumeDelayMs;
     }
 
     public float getPlayerYaw() {
