@@ -64,6 +64,7 @@ public class TbscClick implements IClick {
     private int viewJitterIntervalTicks = 40;
     private double viewJitterChance = 0.35D;
     private boolean smartAttackRequireLivingEntity = true;
+    private boolean pauseAutoAttackInGui = true;
 
     private Minecraft minecraft = null;
     public static Configuration config;
@@ -134,6 +135,8 @@ public class TbscClick implements IClick {
                 "Probability (0.0-1.0) to apply a camera micro-jitter on each check", 0.0D, 1.0D).getDouble();
         smartAttackRequireLivingEntity = config.get(Configuration.CATEGORY_GENERAL, "smartAttackRequireLivingEntity", true,
                 "Only swing in Smart Attack mode when aiming at a living entity/mob").getBoolean();
+        pauseAutoAttackInGui = config.get(Configuration.CATEGORY_GENERAL, "pauseAutoAttackInGui", true,
+                "Pause auto left click and smart attack when any GUI screen is open").getBoolean();
         if (config.hasChanged()) {
             config.save();
         }
@@ -294,6 +297,10 @@ public class TbscClick implements IClick {
 
     public boolean isSmartAttackRequireLivingEntity() {
         return smartAttackRequireLivingEntity;
+    }
+
+    public boolean isPauseAutoAttackInGui() {
+        return pauseAutoAttackInGui;
     }
 
     public float getPlayerYaw() {

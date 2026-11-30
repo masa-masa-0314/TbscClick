@@ -56,9 +56,11 @@ public class Compat {
             }
             wasAnyClickingActive = anyClickingActive;
 
+            boolean allowAttackInCurrentScreen = !mod.isPauseAutoAttackInGui() || mod.isInGame();
+
             /* AUTO LEFT CLICK */
 
-            if (shouldLeftClick) {
+            if (shouldLeftClick && allowAttackInCurrentScreen) {
                 if (leftCooldown <= 0) {
                     leftClick(false);
                     leftCooldown = nextCooldownTicks(clickTickInterval, mod.getClickJitterMaxTicks(), rnd) - 1;
@@ -69,7 +71,7 @@ public class Compat {
 
             /* SMART ATTACK */
 
-            if (shouldSmartAttack) {
+            if (shouldSmartAttack && allowAttackInCurrentScreen) {
                 boolean targetReady = !mod.isSmartAttackRequireLivingEntity() || isAimingAtLivingEntity();
                 if (targetReady && mod.getSmartAttackCooldown() == 1.0F) {
                     if (smartCooldown < 0) {
