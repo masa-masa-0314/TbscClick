@@ -35,6 +35,8 @@ public class Compat {
     private int viewJitterCooldown = 0;
     private float anchorYaw = 0.0F;
     private float anchorPitch = 0.0F;
+    private float lastAppliedYaw = 0.0F;
+    private float lastAppliedPitch = 0.0F;
     private boolean wasAnyClickingActive = false;
 
     public Compat(TbscClick mod) {
@@ -48,7 +50,9 @@ public class Compat {
             if (anyClickingActive && !wasAnyClickingActive) {
                 anchorYaw = mod.getPlayerYaw();
                 anchorPitch = mod.getPlayerPitch();
-                viewJitterCooldown = 0;
+                lastAppliedYaw = anchorYaw;
+                lastAppliedPitch = anchorPitch;
+                viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
             }
             wasAnyClickingActive = anyClickingActive;
 
@@ -99,17 +103,30 @@ public class Compat {
             /* BOUNDED VIEW JITTER */
 
             if (anyClickingActive && mod.isInGame() && mod.isViewJitterEnabled()) {
-                if (viewJitterCooldown <= 0) {
-                    float[] next = stepView(
-                            mod.getPlayerYaw(),
-                            mod.getPlayerPitch(),
-                            anchorYaw,
-                            anchorPitch,
-                            mod.getViewJitterMaxYawDeg(),
-                            mod.getViewJitterMaxPitchDeg(),
-                            mod.getViewJitterStepDeg(),
-                            rnd);
-                    mod.setPlayerLook(next[0], next[1]);
+                float curYaw = mod.getPlayerYaw();
+                float curPitch = mod.getPlayerPitch();
+                if (hasManualLookChange(curYaw, curPitch, lastAppliedYaw, lastAppliedPitch)) {
+                    // Player moved the camera manually: follow them instead of snapping back.
+                    anchorYaw = curYaw;
+                    anchorPitch = curPitch;
+                    lastAppliedYaw = curYaw;
+                    lastAppliedPitch = curPitch;
+                    viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
+                } else if (viewJitterCooldown <= 0) {
+                    if (rnd.nextDouble() < mod.getViewJitterChance()) {
+                        float[] next = stepView(
+                                curYaw,
+                                curPitch,
+                                anchorYaw,
+                                anchorPitch,
+                                mod.getViewJitterMaxYawDeg(),
+                                mod.getViewJitterMaxPitchDeg(),
+                                mod.getViewJitterStepDeg(),
+                                rnd);
+                        mod.setPlayerLook(next[0], next[1]);
+                        lastAppliedYaw = next[0];
+                        lastAppliedPitch = next[1];
+                    }
                     viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd) - 1;
                 } else {
                     viewJitterCooldown--;
@@ -303,6 +320,10 @@ public class Compat {
         if (holdingRightButton) {
             mod.setHoldButton(mod.getUseKey(), true);
         }
+    }
+
+    public static boolean hasManualLookChange(float curYaw, float curPitch, float lastYaw, float lastPitch) {
+        return Math.abs(curYaw - lastYaw) > 0.05F || Math.abs(curPitch - lastPitch) > 0.05F;
     }
 
     public static int nextCooldownTicks(int baseTicks, int jitterMaxTicks, Random rnd) {
