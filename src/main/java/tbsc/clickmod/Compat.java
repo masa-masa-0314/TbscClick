@@ -2,6 +2,7 @@ package tbsc.clickmod;
 
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import tbsc.clickmod.impl.AutoAimHelper;
 import tbsc.clickmod.impl.TbscClick;
 
 import java.lang.reflect.Field;
@@ -49,6 +50,7 @@ public class Compat {
     private int restoreStep = 0;
     private int restoreTotalSteps = 10;
     private float restoreArcAmp = 0.0F;
+    private final AutoAimHelper autoAim = new AutoAimHelper();
 
     public Compat(TbscClick mod) {
         this.mod = mod;
@@ -64,6 +66,7 @@ public class Compat {
         serverViewAdjusted = false;
         pendingServerRestore = false;
         restoreActive = false;
+        autoAim.reset();
     }
 
     public void onTick() {
@@ -196,32 +199,63 @@ public class Compat {
                             viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
                         }
                     }
-                } else if (guiCooldownPassed && mod.isViewJitterEnabled()) {
-                    if (hasManualLookChange(curYaw, curPitch, lastAppliedYaw, lastAppliedPitch)) {
+                } else if (guiCooldownPassed) {
+                    boolean manualMoved = hasManualLookChange(curYaw, curPitch, lastAppliedYaw, lastAppliedPitch);
+                    if (manualMoved) {
                         // Player moved the camera manually: follow them instead of snapping back.
                         anchorYaw = curYaw;
                         anchorPitch = curPitch;
                         lastAppliedYaw = curYaw;
                         lastAppliedPitch = curPitch;
+                        autoAim.reset();
                         viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
-                    } else if (viewJitterCooldown <= 0) {
-                        if (rnd.nextDouble() < mod.getViewJitterChance()) {
-                            float[] next = stepView(
+                    } else {
+                        boolean aimMoved = false;
+                        if (mod.isAutoAimEnabled() && (shouldLeftClick || shouldSmartAttack)) {
+                            float[] aimNext = autoAim.tickAutoAim(
+                                    mod.getMinecraft(),
                                     curYaw,
                                     curPitch,
-                                    anchorYaw,
-                                    anchorPitch,
-                                    mod.getViewJitterMaxYawDeg(),
-                                    mod.getViewJitterMaxPitchDeg(),
-                                    mod.getViewJitterStepDeg(),
+                                    mod.getAutoAimRange(),
+                                    mod.getAutoAimFovDeg(),
+                                    mod.getAutoAimOffsetFactor(),
+                                    mod.getAutoAimDurationTicks(),
+                                    mod.isAutoAimHostileOnly(),
+                                    mod.isAutoAimIgnoreWalls(),
                                     rnd);
-                            mod.setPlayerLook(next[0], next[1]);
-                            lastAppliedYaw = next[0];
-                            lastAppliedPitch = next[1];
+                            if (aimNext != null) {
+                                mod.setPlayerLook(aimNext[0], aimNext[1]);
+                                anchorYaw = aimNext[0];
+                                anchorPitch = aimNext[1];
+                                lastAppliedYaw = aimNext[0];
+                                lastAppliedPitch = aimNext[1];
+                                aimMoved = true;
+                            }
+                        } else {
+                            autoAim.reset();
                         }
-                        viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd) - 1;
-                    } else {
-                        viewJitterCooldown--;
+
+                        if (!aimMoved && mod.isViewJitterEnabled()) {
+                            if (viewJitterCooldown <= 0) {
+                                if (rnd.nextDouble() < mod.getViewJitterChance()) {
+                                    float[] next = stepView(
+                                            curYaw,
+                                            curPitch,
+                                            anchorYaw,
+                                            anchorPitch,
+                                            mod.getViewJitterMaxYawDeg(),
+                                            mod.getViewJitterMaxPitchDeg(),
+                                            mod.getViewJitterStepDeg(),
+                                            rnd);
+                                    mod.setPlayerLook(next[0], next[1]);
+                                    lastAppliedYaw = next[0];
+                                    lastAppliedPitch = next[1];
+                                }
+                                viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd) - 1;
+                            } else {
+                                viewJitterCooldown--;
+                            }
+                        }
                     }
                 }
             } else if (!anyClickingActive) {

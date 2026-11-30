@@ -76,6 +76,13 @@ public class TbscClick implements IClick {
     private int serverViewRestoreMaxDelayMs = 3000;
     private double serverViewRestoreThresholdDeg = 1.5D;
     private int serverViewRestoreDurationTicks = 10;
+    private boolean enableAutoAim = true;
+    private double autoAimRange = 4.2D;
+    private double autoAimFovDeg = 90.0D;
+    private int autoAimDurationTicks = 8;
+    private double autoAimOffsetFactor = 0.35D;
+    private boolean autoAimHostileOnly = true;
+    private boolean autoAimIgnoreWalls = false;
 
     private Minecraft minecraft = null;
     public static Configuration config;
@@ -162,6 +169,20 @@ public class TbscClick implements IClick {
                 "Minimum angle change (degrees) required to trigger server view restore", 0.0D, 90.0D).getDouble();
         serverViewRestoreDurationTicks = config.get(Configuration.CATEGORY_GENERAL, "serverViewRestoreDurationTicks", 10,
                 "Base duration in ticks for smooth human-like mouse return trajectory", 1, 60).getInt();
+        enableAutoAim = config.get(Configuration.CATEGORY_GENERAL, "enableAutoAim", true,
+                "Automatically aim at nearby mobs with human-like trajectory while auto-attacking").getBoolean();
+        autoAimRange = config.get(Configuration.CATEGORY_GENERAL, "autoAimRange", 4.2D,
+                "Maximum reach distance (blocks) to search for mobs", 1.0D, 6.0D).getDouble();
+        autoAimFovDeg = config.get(Configuration.CATEGORY_GENERAL, "autoAimFovDeg", 90.0D,
+                "Field of view (degrees) around current view to acquire mob targets", 10.0D, 360.0D).getDouble();
+        autoAimDurationTicks = config.get(Configuration.CATEGORY_GENERAL, "autoAimDurationTicks", 8,
+                "Base duration in ticks for smooth human-like auto-aim mouse movement", 2, 40).getInt();
+        autoAimOffsetFactor = config.get(Configuration.CATEGORY_GENERAL, "autoAimOffsetFactor", 0.35D,
+                "Random offset factor inside mob hitbox (0.0 = center, 0.35 = natural spread)", 0.0D, 0.45D).getDouble();
+        autoAimHostileOnly = config.get(Configuration.CATEGORY_GENERAL, "autoAimHostileOnly", true,
+                "Only target hostile mobs (IMob); set false to also target animals").getBoolean();
+        autoAimIgnoreWalls = config.get(Configuration.CATEGORY_GENERAL, "autoAimIgnoreWalls", false,
+                "Allow aiming at mobs through walls").getBoolean();
         if (config.hasChanged()) {
             config.save();
         }
@@ -376,6 +397,34 @@ public class TbscClick implements IClick {
 
     public int getServerViewRestoreDurationTicks() {
         return serverViewRestoreDurationTicks;
+    }
+
+    public boolean isAutoAimEnabled() {
+        return enableAutoAim;
+    }
+
+    public double getAutoAimRange() {
+        return autoAimRange;
+    }
+
+    public double getAutoAimFovDeg() {
+        return autoAimFovDeg;
+    }
+
+    public int getAutoAimDurationTicks() {
+        return autoAimDurationTicks;
+    }
+
+    public double getAutoAimOffsetFactor() {
+        return autoAimOffsetFactor;
+    }
+
+    public boolean isAutoAimHostileOnly() {
+        return autoAimHostileOnly;
+    }
+
+    public boolean isAutoAimIgnoreWalls() {
+        return autoAimIgnoreWalls;
     }
 
     public float getPlayerYaw() {
