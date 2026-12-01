@@ -47,6 +47,8 @@ public class Compat {
     private long restoreDelayDoneAtMs = 0L;
     private float restoreStartYaw = 0.0F;
     private float restoreStartPitch = 0.0F;
+    private float restoreTargetYaw = 0.0F;
+    private float restoreTargetPitch = 0.0F;
     private int restoreStep = 0;
     private int restoreTotalSteps = 10;
     private float restoreArcAmp = 0.0F;
@@ -176,6 +178,13 @@ public class Compat {
                             restoreActive = true;
                             restoreStartYaw = curYaw;
                             restoreStartPitch = curPitch;
+                            float[] target = sampleImpreciseTarget(
+                                    anchorYaw,
+                                    anchorPitch,
+                                    mod.getServerViewRestoreOffsetDeg(),
+                                    rnd);
+                            restoreTargetYaw = target[0];
+                            restoreTargetPitch = target[1];
                             restoreStep = 0;
                             int baseDur = Math.max(2, mod.getServerViewRestoreDurationTicks());
                             restoreTotalSteps = Math.max(2, baseDur + rnd.nextInt(5) - 2);
@@ -185,8 +194,8 @@ public class Compat {
                         float[] next = stepHumanRestore(
                                 restoreStartYaw,
                                 restoreStartPitch,
-                                anchorYaw,
-                                anchorPitch,
+                                restoreTargetYaw,
+                                restoreTargetPitch,
                                 restoreStep,
                                 restoreTotalSteps,
                                 restoreArcAmp,
@@ -197,6 +206,8 @@ public class Compat {
                         if (restoreStep >= restoreTotalSteps) {
                             pendingServerRestore = false;
                             restoreActive = false;
+                            anchorYaw = next[0];
+                            anchorPitch = next[1];
                             viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
                         }
                     }
@@ -487,6 +498,23 @@ public class Compat {
             v += 360.0F;
         }
         return v;
+    }
+
+    public static float[] sampleImpreciseTarget(float anchorYaw, float anchorPitch, double maxOffsetDeg, Random rnd) {
+        double maxOff = Math.max(0.0D, maxOffsetDeg);
+        if (maxOff <= 0.0D) {
+            return new float[] { anchorYaw, anchorPitch };
+        }
+        double angle = rnd.nextDouble() * Math.PI * 2.0D;
+        double radius = (0.35D + rnd.nextDouble() * 0.65D) * maxOff;
+        float yaw = anchorYaw + (float) (Math.cos(angle) * radius);
+        float pitch = anchorPitch + (float) (Math.sin(angle) * radius * 0.7D);
+        if (pitch > 90.0F) {
+            pitch = 90.0F;
+        } else if (pitch < -90.0F) {
+            pitch = -90.0F;
+        }
+        return new float[] { yaw, pitch };
     }
 
     public static float[] stepHumanRestore(

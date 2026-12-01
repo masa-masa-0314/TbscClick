@@ -78,6 +78,7 @@ public class TbscConfigScreen extends GuiScreen {
         addInt(3, "serverViewRestoreMaxDelayMs", "回正最大反应延迟 (ms)", "检测到视角被调整后最多等待多少毫秒", 3000, 0, 5000);
         addDouble(3, "serverViewRestoreThresholdDeg", "触发回正角度阈值 (°)", "服务器改动角度大于该阈值时才触发回正", 1.5D, 0.0D, 45.0D, 1);
         addInt(3, "serverViewRestoreDurationTicks", "回正轨迹耗时 (Tick)", "平滑鼠标回正的基础耗时", 10, 1, 40);
+        addDouble(3, "serverViewRestoreOffsetDeg", "回正细微误差 (°)", "回正时不回到完全相同的角度，留出细微偏差后交由自动瞄准微调", 1.5D, 0.0D, 10.0D, 1);
     }
 
     private void addBool(int tab, String key, String label, String tooltip, boolean def) {

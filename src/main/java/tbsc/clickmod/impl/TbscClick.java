@@ -78,6 +78,7 @@ public class TbscClick implements IClick {
     private int serverViewRestoreMaxDelayMs = 3000;
     private double serverViewRestoreThresholdDeg = 1.5D;
     private int serverViewRestoreDurationTicks = 10;
+    private double serverViewRestoreOffsetDeg = 1.5D;
     private boolean enableAutoAim = true;
     private double autoAimRange = 4.2D;
     private double autoAimFovDeg = 90.0D;
@@ -175,6 +176,8 @@ public class TbscClick implements IClick {
                 "Minimum angle change (degrees) required to trigger server view restore", 0.0D, 90.0D).getDouble();
         serverViewRestoreDurationTicks = config.get(Configuration.CATEGORY_GENERAL, "serverViewRestoreDurationTicks", 10,
                 "Base duration in ticks for smooth human-like mouse return trajectory", 1, 60).getInt();
+        serverViewRestoreOffsetDeg = config.get(Configuration.CATEGORY_GENERAL, "serverViewRestoreOffsetDeg", 1.5D,
+                "Subtle natural inaccuracy (degrees) around original angle when restoring after server rotation", 0.0D, 10.0D).getDouble();
         enableAutoAim = config.get(Configuration.CATEGORY_GENERAL, "enableAutoAim", true,
                 "Automatically aim at nearby mobs with human-like trajectory while auto-attacking").getBoolean();
         autoAimRange = config.get(Configuration.CATEGORY_GENERAL, "autoAimRange", 4.2D,
@@ -413,6 +416,10 @@ public class TbscClick implements IClick {
 
     public int getServerViewRestoreDurationTicks() {
         return serverViewRestoreDurationTicks;
+    }
+
+    public double getServerViewRestoreOffsetDeg() {
+        return serverViewRestoreOffsetDeg;
     }
 
     public boolean isAutoAimEnabled() {
