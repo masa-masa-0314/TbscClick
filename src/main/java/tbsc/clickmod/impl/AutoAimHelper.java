@@ -8,6 +8,7 @@ import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.Vec3d;
 import tbsc.clickmod.Compat;
 
 import java.util.Random;
@@ -79,7 +80,9 @@ public final class AutoAimHelper {
         long now = System.currentTimeMillis();
         EntityLivingBase target = null;
 
-        if (trajectoryActive && currentTargetId >= 0) {
+        // Keep tracking the current living target without waiting searchDelayMs again
+        // if the crosshair slipped off slightly or the mob moved.
+        if (currentTargetId >= 0) {
             Entity existing = mc.world.getEntityByID(currentTargetId);
             if (isValidTarget(mc, existing, range, hostileOnly, ignoreWalls)) {
                 target = (EntityLivingBase) existing;
@@ -102,9 +105,11 @@ public final class AutoAimHelper {
             target = findBestTarget(mc, curYaw, curPitch, range, fovDeg, hostileOnly, ignoreWalls);
             if (target == null) {
                 // Re-check periodically without scanning every single tick.
-                nextSearchAllowedAtMs = now + 250L;
+                nextSearchAllowedAtMs = now + 200L;
                 return null;
             }
+            noTargetSinceMs = 0L;
+            nextSearchAllowedAtMs = 0L;
         }
 
         boolean newTarget = target.getEntityId() != currentTargetId;
@@ -176,10 +181,29 @@ public final class AutoAimHelper {
         if (hostileOnly && !(living instanceof IMob)) {
             return false;
         }
-        if (mc.player.getDistanceSq(living) > range * range) {
+        double distSq = mc.player.getDistanceSq(living);
+        if (distSq > range * range) {
             return false;
         }
-        return ignoreWalls || mc.player.canEntityBeSeen(living);
+        return ignoreWalls || hasLineOfSight(mc, living);
+    }
+
+    private static boolean hasLineOfSight(Minecraft mc, EntityLivingBase living) {
+        if (mc.player.canEntityBeSeen(living)) {
+            return true;
+        }
+        Vec3d eye = new Vec3d(mc.player.posX, mc.player.posY + mc.player.getEyeHeight(), mc.player.posZ);
+        AxisAlignedBB bb = living.getEntityBoundingBox();
+        double cx = (bb.minX + bb.maxX) * 0.5D;
+        double cz = (bb.minZ + bb.maxZ) * 0.5D;
+        double h = bb.maxY - bb.minY;
+        // Check lower-body (0.28h) and torso (0.50h) so mob-farm slab/trapdoor gaps still count as visible.
+        Vec3d lower = new Vec3d(cx, bb.minY + h * 0.28D, cz);
+        if (mc.world.rayTraceBlocks(eye, lower, false, true, false) == null) {
+            return true;
+        }
+        Vec3d mid = new Vec3d(cx, bb.minY + h * 0.50D, cz);
+        return mc.world.rayTraceBlocks(eye, mid, false, true, false) == null;
     }
 
     private static EntityLivingBase findBestTarget(
@@ -200,29 +224,11 @@ public final class AutoAimHelper {
         double bestScore = Double.MAX_VALUE;
 
         for (Entity e : mc.world.loadedEntityList) {
-            if (!(e instanceof EntityLivingBase)) {
+            if (!isValidTarget(mc, e, range, hostileOnly, ignoreWalls)) {
                 continue;
             }
             EntityLivingBase living = (EntityLivingBase) e;
-            if (living == mc.player || !living.isEntityAlive() || living.isInvisible()) {
-                continue;
-            }
-            if (living instanceof EntityPlayer || living instanceof EntityArmorStand) {
-                continue;
-            }
-            if (living instanceof EntityTameable && ((EntityTameable) living).isTamed()) {
-                continue;
-            }
-            if (hostileOnly && !(living instanceof IMob)) {
-                continue;
-            }
             double distSq = mc.player.getDistanceSq(living);
-            if (distSq > maxDistSq) {
-                continue;
-            }
-            if (!ignoreWalls && !mc.player.canEntityBeSeen(living)) {
-                continue;
-            }
             AxisAlignedBB bb = living.getEntityBoundingBox();
             double cx = (bb.minX + bb.maxX) * 0.5D;
             double cy = bb.minY + (bb.maxY - bb.minY) * 0.30D;

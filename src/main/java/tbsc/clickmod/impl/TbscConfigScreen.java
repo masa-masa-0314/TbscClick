@@ -50,6 +50,8 @@ public class TbscConfigScreen extends GuiScreen {
         addInt(0, "smartAttackJitterTicks", "智能攻击额外延迟 (Tick)", "攻击冷却 100% 后额外随机等待 0~N Tick 再挥剑", 4, 0, 40);
         addBool(0, "smartAttackRequireLivingEntity", "智能攻击仅瞄准生物攻击", "开启后仅当准星瞄准存活生物时才挥剑，防止空挥", true);
         addBool(0, "pauseAttackWhileEating", "进食/使用物品时暂停攻击", "开启后在吃东西、喝药或拉弓时自动暂停左键和智能攻击", true);
+        addBool(0, "autoEatLowHealth", "低血量自动吃副手食物", "血量低于阈值且副手有可食用食物时暂停攻击并自动进食 (GUI打开时不吃)", true);
+        addDouble(0, "autoEatHealthThreshold", "自动进食血量阈值 (半心)", "血量小于等于该值时触发进食 (12.0 = 6颗心)", 12.0D, 1.0D, 20.0D, 1);
 
         // Tab 1: 视角微抖动
         addBool(1, "enableViewJitter", "启用视角微抖动", "自动攻击期间偶尔轻微晃动视角，手动移动鼠标时自动跟随", true);
@@ -61,7 +63,7 @@ public class TbscConfigScreen extends GuiScreen {
 
         // Tab 2: 自动瞄准
         addBool(2, "enableAutoAim", "启用自动瞄准怪物", "开启自动左键或智能攻击时自动平滑瞄准附近怪物", true);
-        addDouble(2, "autoAimRange", "索敌距离 (格)", "搜索怪物目标的最大距离", 4.2D, 1.0D, 6.0D, 1);
+        addDouble(2, "autoAimRange", "索敌距离 (格)", "搜索怪物目标的最大距离", 4.5D, 1.0D, 6.0D, 1);
         addDouble(2, "autoAimFovDeg", "索敌视野角度 (°)", "仅锁定当前视角前方该角度范围内的目标", 90.0D, 10.0D, 360.0D, 0);
         addInt(2, "autoAimDurationTicks", "瞄准轨迹耗时 (Tick)", "平滑转向目标的基础耗时，越小越快", 8, 2, 30);
         addInt(2, "autoAimSearchDelayMs", "空靶搜寻延迟 (ms)", "击杀或失去目标且未瞄准怪物超过该时间后才搜寻新目标 (±25%)", 1200, 0, 10000);
@@ -124,8 +126,8 @@ public class TbscConfigScreen extends GuiScreen {
 
         int panelW = Math.min(420, width - 32);
         int panelX = (width - panelW) / 2;
-        int y = 62;
-        int rowH = 24;
+        int y = 60;
+        int rowH = 21;
 
         for (Entry e : allEntries) {
             if (e.tab == activeTab) {

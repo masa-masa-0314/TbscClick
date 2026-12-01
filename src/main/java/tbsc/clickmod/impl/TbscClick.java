@@ -6,6 +6,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.item.ItemAppleGold;
+import net.minecraft.item.ItemFood;
+import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.server.SPacketPlayerPosLook;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.text.ITextComponent;
@@ -70,6 +73,8 @@ public class TbscClick implements IClick {
     private double viewJitterChance = 0.35D;
     private boolean smartAttackRequireLivingEntity = true;
     private boolean pauseAttackWhileEating = true;
+    private boolean autoEatLowHealth = true;
+    private double autoEatHealthThreshold = 12.0D;
     private boolean pauseAutoAttackInGui = true;
     private int guiResumeMinDelayMs = 800;
     private int guiResumeMaxDelayMs = 1500;
@@ -80,7 +85,7 @@ public class TbscClick implements IClick {
     private int serverViewRestoreDurationTicks = 10;
     private double serverViewRestoreOffsetDeg = 1.5D;
     private boolean enableAutoAim = true;
-    private double autoAimRange = 4.2D;
+    private double autoAimRange = 4.5D;
     private double autoAimFovDeg = 90.0D;
     private int autoAimDurationTicks = 8;
     private int autoAimSearchDelayMs = 1200;
@@ -160,6 +165,10 @@ public class TbscClick implements IClick {
                 "Only swing in Smart Attack mode when aiming at a living entity/mob").getBoolean();
         pauseAttackWhileEating = config.get(Configuration.CATEGORY_GENERAL, "pauseAttackWhileEating", true,
                 "Pause auto left click and smart attack while eating or using an item").getBoolean();
+        autoEatLowHealth = config.get(Configuration.CATEGORY_GENERAL, "autoEatLowHealth", true,
+                "Automatically eat food from offhand and pause attacking when health is low").getBoolean();
+        autoEatHealthThreshold = config.get(Configuration.CATEGORY_GENERAL, "autoEatHealthThreshold", 12.0D,
+                "Health threshold (half-hearts, 12.0 = 6 hearts) to trigger offhand auto-eat", 1.0D, 20.0D).getDouble();
         pauseAutoAttackInGui = config.get(Configuration.CATEGORY_GENERAL, "pauseAutoAttackInGui", true,
                 "Pause auto left click and smart attack when any GUI screen is open").getBoolean();
         guiResumeMinDelayMs = config.get(Configuration.CATEGORY_GENERAL, "guiResumeMinDelayMs", 800,
@@ -180,7 +189,7 @@ public class TbscClick implements IClick {
                 "Subtle natural inaccuracy (degrees) around original angle when restoring after server rotation", 0.0D, 10.0D).getDouble();
         enableAutoAim = config.get(Configuration.CATEGORY_GENERAL, "enableAutoAim", true,
                 "Automatically aim at nearby mobs with human-like trajectory while auto-attacking").getBoolean();
-        autoAimRange = config.get(Configuration.CATEGORY_GENERAL, "autoAimRange", 4.2D,
+        autoAimRange = config.get(Configuration.CATEGORY_GENERAL, "autoAimRange", 4.5D,
                 "Maximum reach distance (blocks) to search for mobs", 1.0D, 6.0D).getDouble();
         autoAimFovDeg = config.get(Configuration.CATEGORY_GENERAL, "autoAimFovDeg", 90.0D,
                 "Field of view (degrees) around current view to acquire mob targets", 10.0D, 360.0D).getDouble();
@@ -384,6 +393,29 @@ public class TbscClick implements IClick {
 
     public boolean isPlayerUsingItem() {
         return minecraft.player != null && minecraft.player.isHandActive();
+    }
+
+    public boolean isAutoEatLowHealthEnabled() {
+        return autoEatLowHealth;
+    }
+
+    public double getAutoEatHealthThreshold() {
+        return autoEatHealthThreshold;
+    }
+
+    public float getPlayerHealth() {
+        return minecraft.player != null ? minecraft.player.getHealth() : 20.0F;
+    }
+
+    public boolean canEatOffhand() {
+        if (minecraft.player == null || minecraft.player.isDead) {
+            return false;
+        }
+        ItemStack offhand = minecraft.player.getHeldItemOffhand();
+        if (offhand.isEmpty() || !(offhand.getItem() instanceof ItemFood)) {
+            return false;
+        }
+        return minecraft.player.canEat(offhand.getItem() instanceof ItemAppleGold);
     }
 
     public boolean isPauseAutoAttackInGui() {

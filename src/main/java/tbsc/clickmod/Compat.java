@@ -52,6 +52,7 @@ public class Compat {
     private int restoreStep = 0;
     private int restoreTotalSteps = 10;
     private float restoreArcAmp = 0.0F;
+    private boolean autoEating = false;
     private final AutoAimHelper autoAim = new AutoAimHelper();
 
     public Compat(TbscClick mod) {
@@ -93,7 +94,22 @@ public class Compat {
                 guiResumeAtMs = delayMs > 0 ? System.currentTimeMillis() + delayMs : 0L;
             }
             boolean guiCooldownPassed = !mod.isPauseAutoAttackInGui() || System.currentTimeMillis() >= guiResumeAtMs;
-            boolean usingItemPaused = mod.isPauseAttackWhileEating() && mod.isPlayerUsingItem();
+            boolean lowHealthNeedEat = (shouldLeftClick || shouldSmartAttack)
+                    && inGame
+                    && !holdingRightButton
+                    && mod.isAutoEatLowHealthEnabled()
+                    && mod.getPlayerHealth() <= (float) mod.getAutoEatHealthThreshold()
+                    && mod.canEatOffhand();
+            if (lowHealthNeedEat) {
+                mod.setHoldButton(mod.getUseKey(), true);
+                autoEating = true;
+            } else if (autoEating) {
+                if (!holdingRightButton) {
+                    mod.setHoldButton(mod.getUseKey(), false);
+                }
+                autoEating = false;
+            }
+            boolean usingItemPaused = autoEating || (mod.isPauseAttackWhileEating() && mod.isPlayerUsingItem());
             boolean allowAttackInCurrentScreen = (!mod.isPauseAutoAttackInGui() || inGame) && guiCooldownPassed && !usingItemPaused;
 
             /* AUTO LEFT CLICK */
@@ -272,6 +288,12 @@ public class Compat {
                     }
                 }
             } else if (!anyClickingActive) {
+                if (autoEating) {
+                    if (!holdingRightButton) {
+                        mod.setHoldButton(mod.getUseKey(), false);
+                    }
+                    autoEating = false;
+                }
                 resetServerViewState();
             }
 
