@@ -91,7 +91,8 @@ public class Compat {
                 guiResumeAtMs = delayMs > 0 ? System.currentTimeMillis() + delayMs : 0L;
             }
             boolean guiCooldownPassed = !mod.isPauseAutoAttackInGui() || System.currentTimeMillis() >= guiResumeAtMs;
-            boolean allowAttackInCurrentScreen = (!mod.isPauseAutoAttackInGui() || inGame) && guiCooldownPassed;
+            boolean usingItemPaused = mod.isPauseAttackWhileEating() && mod.isPlayerUsingItem();
+            boolean allowAttackInCurrentScreen = (!mod.isPauseAutoAttackInGui() || inGame) && guiCooldownPassed && !usingItemPaused;
 
             /* AUTO LEFT CLICK */
 
@@ -211,7 +212,7 @@ public class Compat {
                         viewJitterCooldown = nextViewIntervalTicks(mod.getViewJitterIntervalTicks(), rnd);
                     } else {
                         boolean aimMoved = false;
-                        if (mod.isAutoAimEnabled() && (shouldLeftClick || shouldSmartAttack)) {
+                        if (mod.isAutoAimEnabled() && !usingItemPaused && (shouldLeftClick || shouldSmartAttack)) {
                             float[] aimNext = autoAim.tickAutoAim(
                                     mod.getMinecraft(),
                                     curYaw,

@@ -69,6 +69,7 @@ public class TbscClick implements IClick {
     private int viewJitterIntervalTicks = 40;
     private double viewJitterChance = 0.35D;
     private boolean smartAttackRequireLivingEntity = true;
+    private boolean pauseAttackWhileEating = true;
     private boolean pauseAutoAttackInGui = true;
     private int guiResumeMinDelayMs = 800;
     private int guiResumeMaxDelayMs = 1500;
@@ -156,6 +157,8 @@ public class TbscClick implements IClick {
                 "Probability (0.0-1.0) to apply a camera micro-jitter on each check", 0.0D, 1.0D).getDouble();
         smartAttackRequireLivingEntity = config.get(Configuration.CATEGORY_GENERAL, "smartAttackRequireLivingEntity", true,
                 "Only swing in Smart Attack mode when aiming at a living entity/mob").getBoolean();
+        pauseAttackWhileEating = config.get(Configuration.CATEGORY_GENERAL, "pauseAttackWhileEating", true,
+                "Pause auto left click and smart attack while eating or using an item").getBoolean();
         pauseAutoAttackInGui = config.get(Configuration.CATEGORY_GENERAL, "pauseAutoAttackInGui", true,
                 "Pause auto left click and smart attack when any GUI screen is open").getBoolean();
         guiResumeMinDelayMs = config.get(Configuration.CATEGORY_GENERAL, "guiResumeMinDelayMs", 800,
@@ -370,6 +373,14 @@ public class TbscClick implements IClick {
 
     public boolean isSmartAttackRequireLivingEntity() {
         return smartAttackRequireLivingEntity;
+    }
+
+    public boolean isPauseAttackWhileEating() {
+        return pauseAttackWhileEating;
+    }
+
+    public boolean isPlayerUsingItem() {
+        return minecraft.player != null && minecraft.player.isHandActive();
     }
 
     public boolean isPauseAutoAttackInGui() {

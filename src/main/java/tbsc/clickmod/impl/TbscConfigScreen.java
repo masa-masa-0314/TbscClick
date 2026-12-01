@@ -49,6 +49,7 @@ public class TbscConfigScreen extends GuiScreen {
         addInt(0, "clickJitterMaxTicks", "普通连点随机抖动 (±Tick)", "自动左/右键每次点击的对称随机抖动幅度 (0=关闭)", 2, 0, 40);
         addInt(0, "smartAttackJitterTicks", "智能攻击额外延迟 (Tick)", "攻击冷却 100% 后额外随机等待 0~N Tick 再挥剑", 4, 0, 40);
         addBool(0, "smartAttackRequireLivingEntity", "智能攻击仅瞄准生物攻击", "开启后仅当准星瞄准存活生物时才挥剑，防止空挥", true);
+        addBool(0, "pauseAttackWhileEating", "进食/使用物品时暂停攻击", "开启后在吃东西、喝药或拉弓时自动暂停左键和智能攻击", true);
 
         // Tab 1: 视角微抖动
         addBool(1, "enableViewJitter", "启用视角微抖动", "自动攻击期间偶尔轻微晃动视角，手动移动鼠标时自动跟随", true);
