@@ -225,7 +225,7 @@ public final class AutoAimHelper {
             }
             AxisAlignedBB bb = living.getEntityBoundingBox();
             double cx = (bb.minX + bb.maxX) * 0.5D;
-            double cy = bb.minY + (bb.maxY - bb.minY) * 0.65D;
+            double cy = bb.minY + (bb.maxY - bb.minY) * 0.30D;
             double cz = (bb.minZ + bb.maxZ) * 0.5D;
             float[] ang = computeLookAngles(eyeX, eyeY, eyeZ, cx, cy, cz);
             double angDist = Compat.angleDistanceDeg(curYaw, curPitch, ang[0], ang[1]);
@@ -244,15 +244,15 @@ public final class AutoAimHelper {
     public static double[] sampleOffsetFractions(double offsetFactor, Random rnd) {
         double f = Math.max(0.0D, Math.min(0.40D, offsetFactor));
         if (f <= 0.0D) {
-            return new double[] { 0.0D, 0.65D, 0.0D };
+            return new double[] { 0.0D, 0.30D, 0.0D };
         }
         // Sample an annulus [0.35*f, 0.80*f] so the aim point is neither dead-center nor on the outer edge.
         double angle = rnd.nextDouble() * Math.PI * 2.0D;
         double radius = (0.35D + rnd.nextDouble() * 0.45D) * f;
         double fx = Math.cos(angle) * radius;
         double fz = Math.sin(angle) * radius;
-        // Comfortable upper-torso / neck region [0.54, 0.76] away from top/bottom edges.
-        double fy = 0.54D + rnd.nextDouble() * 0.22D;
+        // Lower-body region [0.18, 0.42] away from ground/feet edge.
+        double fy = 0.18D + rnd.nextDouble() * 0.24D;
         return new double[] { fx, fy, fz };
     }
 
