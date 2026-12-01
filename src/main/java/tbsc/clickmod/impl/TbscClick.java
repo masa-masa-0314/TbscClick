@@ -83,7 +83,7 @@ public class TbscClick implements IClick {
     private double autoAimFovDeg = 90.0D;
     private int autoAimDurationTicks = 8;
     private int autoAimSearchDelayMs = 1200;
-    private double autoAimOffsetFactor = 0.35D;
+    private double autoAimOffsetFactor = 0.28D;
     private boolean autoAimHostileOnly = true;
     private boolean autoAimIgnoreWalls = false;
 
@@ -185,8 +185,8 @@ public class TbscClick implements IClick {
                 "Base duration in ticks for smooth human-like auto-aim mouse movement", 2, 40).getInt();
         autoAimSearchDelayMs = config.get(Configuration.CATEGORY_GENERAL, "autoAimSearchDelayMs", 1200,
                 "Delay (ms) without aiming at any mob before searching for a new target", 0, 10000).getInt();
-        autoAimOffsetFactor = config.get(Configuration.CATEGORY_GENERAL, "autoAimOffsetFactor", 0.35D,
-                "Random offset factor inside mob hitbox (0.0 = center, 0.35 = natural spread)", 0.0D, 0.45D).getDouble();
+        autoAimOffsetFactor = config.get(Configuration.CATEGORY_GENERAL, "autoAimOffsetFactor", 0.28D,
+                "Random ring offset factor inside mob hitbox (0.0 = center, 0.28 = balanced mid-ring)", 0.0D, 0.40D).getDouble();
         autoAimHostileOnly = config.get(Configuration.CATEGORY_GENERAL, "autoAimHostileOnly", true,
                 "Only target hostile mobs (IMob); set false to also target animals").getBoolean();
         autoAimIgnoreWalls = config.get(Configuration.CATEGORY_GENERAL, "autoAimIgnoreWalls", false,
