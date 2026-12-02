@@ -70,6 +70,8 @@ public class TbscConfigScreen extends GuiScreen {
         addBool(0, "pauseAttackWhileEating", "进食/使用物品时暂停攻击", "开启后在吃东西、喝药或拉弓时自动暂停左键和智能攻击", true);
         addBool(0, "autoEatLowHealth", "低血量自动吃副手食物", "血量低于阈值且副手有可食用食物时暂停攻击并自动进食 (GUI打开时不吃)", true);
         addDouble(0, "autoEatHealthThreshold", "自动进食血量阈值 (半心)", "血量小于等于该值时触发进食 (12.0 = 6颗心)", 12.0D, 1.0D, 20.0D, 1);
+        addBool(0, "autoEatLowHunger", "低饥饿值自动吃副手食物", "饥饿值低于阈值时自动吃副手食物 (GUI打开或攻击时不进食)", true);
+        addInt(0, "autoEatHungerThreshold", "自动进食饥饿值阈值", "饥饿值小于等于该值时触发进食 (默认 14 = 7格鸡腿)", 14, 1, 20);
 
         // Tab 1: 视角微抖动
         addBool(1, "enableViewJitter", "启用视角微抖动", "自动攻击期间偶尔轻微晃动视角，手动移动鼠标时自动跟随", true);

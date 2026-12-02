@@ -53,6 +53,7 @@ public class Compat {
     private int restoreTotalSteps = 10;
     private float restoreArcAmp = 0.0F;
     private boolean autoEating = false;
+    private long lastAttackAtMs = 0L;
     private final AutoAimHelper autoAim = new AutoAimHelper();
 
     public Compat(TbscClick mod) {
@@ -94,13 +95,19 @@ public class Compat {
                 guiResumeAtMs = delayMs > 0 ? System.currentTimeMillis() + delayMs : 0L;
             }
             boolean guiCooldownPassed = !mod.isPauseAutoAttackInGui() || System.currentTimeMillis() >= guiResumeAtMs;
+            long nowMs = System.currentTimeMillis();
             boolean lowHealthNeedEat = (shouldLeftClick || shouldSmartAttack)
-                    && inGame
-                    && !holdingRightButton
                     && mod.isAutoEatLowHealthEnabled()
-                    && mod.getPlayerHealth() <= (float) mod.getAutoEatHealthThreshold()
+                    && mod.getPlayerHealth() <= (float) mod.getAutoEatHealthThreshold();
+            boolean lowHungerNeedEat = mod.isAutoEatLowHungerEnabled()
+                    && mod.getPlayerFoodLevel() <= mod.getAutoEatHungerThreshold();
+            boolean attackGuard = mod.isPlayerAttacking() || (!autoEating && (nowMs - lastAttackAtMs) < 250L);
+            boolean shouldAutoEat = inGame
+                    && !holdingRightButton
+                    && !attackGuard
+                    && (lowHealthNeedEat || lowHungerNeedEat)
                     && mod.canEatOffhand();
-            if (lowHealthNeedEat) {
+            if (shouldAutoEat) {
                 mod.setHoldButton(mod.getUseKey(), true);
                 autoEating = true;
             } else if (autoEating) {
@@ -289,8 +296,8 @@ public class Compat {
                         }
                     }
                 }
-            } else if (!anyClickingActive) {
-                if (autoEating) {
+        } else if (!anyClickingActive) {
+                if (autoEating && !shouldAutoEat) {
                     if (!holdingRightButton) {
                         mod.setHoldButton(mod.getUseKey(), false);
                     }
@@ -360,6 +367,7 @@ public class Compat {
         }
         mod.postClickInputEvent();
         if (!smart || mod.getSmartAttackCooldown() == 1.0F) {
+            lastAttackAtMs = System.currentTimeMillis();
             if (rayTrace.isBlockTrace() && !rayTrace.isMissType() && !rayTrace.isEmptyBlock(minecraft)) {
                 rayTrace.leftClickBlock(minecraft);
             } else if (rayTrace.isEntityTrace() && rayTrace.isLookingAtEntity(minecraft)) {

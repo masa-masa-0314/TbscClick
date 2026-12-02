@@ -105,6 +105,8 @@ src/main/java/tbsc/clickmod/
 | `pauseAttackWhileEating` | boolean | `true` | — | 进食/使用物品时暂停攻击与自动瞄准 |
 | `autoEatLowHealth` | boolean | `true` | — | 低血量自动吃副手食物 |
 | `autoEatHealthThreshold` | double | `12.0` | `1.0–20.0` | 触发自动进食的血量阈值（半心，12=6 颗心） |
+| `autoEatLowHunger` | boolean | `true` | — | 低饥饿值自动吃副手食物（GUI/攻击时不吃） |
+| `autoEatHungerThreshold` | int | `14` | `1–20` | 触发自动进食的饥饿值阈值（14=7 格鸡腿） |
 
 ### Tab 1：视角微抖动
 | 配置键 | 类型 | 默认值 | 范围 | 说明 |

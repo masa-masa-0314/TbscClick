@@ -75,6 +75,8 @@ public class TbscClick implements IClick {
     private boolean pauseAttackWhileEating = true;
     private boolean autoEatLowHealth = true;
     private double autoEatHealthThreshold = 12.0D;
+    private boolean autoEatLowHunger = true;
+    private int autoEatHungerThreshold = 14;
     private boolean pauseAutoAttackInGui = true;
     private int guiResumeMinDelayMs = 800;
     private int guiResumeMaxDelayMs = 1500;
@@ -171,6 +173,10 @@ public class TbscClick implements IClick {
                 "Automatically eat food from offhand and pause attacking when health is low").getBoolean();
         autoEatHealthThreshold = config.get(Configuration.CATEGORY_GENERAL, "autoEatHealthThreshold", 12.0D,
                 "Health threshold (half-hearts, 12.0 = 6 hearts) to trigger offhand auto-eat", 1.0D, 20.0D).getDouble();
+        autoEatLowHunger = config.get(Configuration.CATEGORY_GENERAL, "autoEatLowHunger", true,
+                "Automatically eat food from offhand when hunger drops to threshold (pauses when GUI open or attacking)").getBoolean();
+        autoEatHungerThreshold = config.get(Configuration.CATEGORY_GENERAL, "autoEatHungerThreshold", 14,
+                "Hunger threshold (0-20, 14 = 7 drumsticks) to trigger offhand auto-eat", 1, 20).getInt();
         pauseAutoAttackInGui = config.get(Configuration.CATEGORY_GENERAL, "pauseAutoAttackInGui", true,
                 "Pause auto left click and smart attack when any GUI screen is open").getBoolean();
         guiResumeMinDelayMs = config.get(Configuration.CATEGORY_GENERAL, "guiResumeMinDelayMs", 800,
@@ -409,8 +415,25 @@ public class TbscClick implements IClick {
         return autoEatHealthThreshold;
     }
 
+    public boolean isAutoEatLowHungerEnabled() {
+        return autoEatLowHunger;
+    }
+
+    public int getAutoEatHungerThreshold() {
+        return autoEatHungerThreshold;
+    }
+
     public float getPlayerHealth() {
         return minecraft.player != null ? minecraft.player.getHealth() : 20.0F;
+    }
+
+    public int getPlayerFoodLevel() {
+        return minecraft.player != null ? minecraft.player.getFoodStats().getFoodLevel() : 20;
+    }
+
+    public boolean isPlayerAttacking() {
+        return minecraft.player != null
+                && (minecraft.player.isSwingInProgress || minecraft.gameSettings.keyBindAttack.isKeyDown());
     }
 
     public boolean canEatOffhand() {
