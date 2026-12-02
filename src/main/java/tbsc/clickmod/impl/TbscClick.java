@@ -90,6 +90,8 @@ public class TbscClick implements IClick {
     private int autoAimDurationTicks = 8;
     private int autoAimSearchDelayMs = 1200;
     private double autoAimOffsetFactor = 0.28D;
+    private double autoAimMinPitchDeg = -35.0D;
+    private double autoAimMaxPitchDeg = 45.0D;
     private boolean autoAimHostileOnly = true;
     private boolean autoAimIgnoreWalls = false;
 
@@ -199,6 +201,10 @@ public class TbscClick implements IClick {
                 "Delay (ms) without aiming at any mob before searching for a new target", 0, 10000).getInt();
         autoAimOffsetFactor = config.get(Configuration.CATEGORY_GENERAL, "autoAimOffsetFactor", 0.28D,
                 "Random ring offset factor inside mob hitbox (0.0 = center, 0.28 = balanced mid-ring)", 0.0D, 0.40D).getDouble();
+        autoAimMinPitchDeg = config.get(Configuration.CATEGORY_GENERAL, "autoAimMinPitchDeg", -35.0D,
+                "Minimum pitch angle in degrees for auto-aim (negative = looking up, -90 = straight up)", -90.0D, 90.0D).getDouble();
+        autoAimMaxPitchDeg = config.get(Configuration.CATEGORY_GENERAL, "autoAimMaxPitchDeg", 45.0D,
+                "Maximum pitch angle in degrees for auto-aim (positive = looking down, 90 = straight down)", -90.0D, 90.0D).getDouble();
         autoAimHostileOnly = config.get(Configuration.CATEGORY_GENERAL, "autoAimHostileOnly", true,
                 "Only target hostile mobs (IMob); set false to also target animals").getBoolean();
         autoAimIgnoreWalls = config.get(Configuration.CATEGORY_GENERAL, "autoAimIgnoreWalls", false,
@@ -476,6 +482,14 @@ public class TbscClick implements IClick {
 
     public double getAutoAimOffsetFactor() {
         return autoAimOffsetFactor;
+    }
+
+    public double getAutoAimMinPitchDeg() {
+        return autoAimMinPitchDeg;
+    }
+
+    public double getAutoAimMaxPitchDeg() {
+        return autoAimMaxPitchDeg;
     }
 
     public boolean isAutoAimHostileOnly() {

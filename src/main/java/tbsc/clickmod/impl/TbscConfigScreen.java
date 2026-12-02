@@ -86,6 +86,8 @@ public class TbscConfigScreen extends GuiScreen {
         addInt(2, "autoAimDurationTicks", "瞄准轨迹耗时 (Tick)", "平滑转向目标的基础耗时，越小越快", 8, 2, 30);
         addInt(2, "autoAimSearchDelayMs", "空靶搜寻延迟 (ms)", "击杀或失去目标且未瞄准怪物超过该时间后才搜寻新目标 (±25%)", 1200, 0, 10000);
         addDouble(2, "autoAimOffsetFactor", "碰撞箱随机落点幅度", "0=纯中心点；在身体中环区域随机偏移，不贴边缘也不锁死中心 (推荐 0.25~0.32)", 0.28D, 0.0D, 0.40D, 2);
+        addDouble(2, "autoAimMinPitchDeg", "最小俯仰角 (抬头上限°)", "负值为抬头(-90=正上方)，限制到 -35° 可防止越瞄越高", -35.0D, -90.0D, 90.0D, 1);
+        addDouble(2, "autoAimMaxPitchDeg", "最大俯仰角 (低头上限°)", "正值为低头(90=正下方)，限制垂直向下最大角度", 45.0D, -90.0D, 90.0D, 1);
         addBool(2, "autoAimHostileOnly", "仅瞄准敌对生物", "开启只瞄准敌对怪物 (IMob)；关闭也可瞄准动物", true);
         addBool(2, "autoAimIgnoreWalls", "穿墙索敌", "开启后即使怪物被方块遮挡也会尝试瞄准", false);
 
@@ -384,7 +386,7 @@ public class TbscConfigScreen extends GuiScreen {
         if (c >= '0' && c <= '9') {
             return true;
         }
-        return allowDot && c == '.';
+        return allowDot && (c == '.' || c == '-');
     }
 
     @Override

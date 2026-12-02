@@ -125,6 +125,8 @@ src/main/java/tbsc/clickmod/
 | `autoAimDurationTicks` | int | `8` | `2–30`（cfg 上限 `40`） | 平滑转向目标的基础耗时（Tick） |
 | `autoAimSearchDelayMs` | int | `1200` | `0–10000` | 失去目标且空靶超过该时间才搜寻新怪物（±25%） |
 | `autoAimOffsetFactor` | double | `0.28` | `0.0–0.40` | 碰撞箱中环极坐标偏移幅度 |
+| `autoAimMinPitchDeg` | double | `-35.0` | `-90.0–90.0` | 最小俯仰角（负值抬头，防止越瞄越高） |
+| `autoAimMaxPitchDeg` | double | `45.0` | `-90.0–90.0` | 最大俯仰角（正值低头，限制低头上限） |
 | `autoAimHostileOnly` | boolean | `true` | — | 仅索敌敌对生物（`IMob`） |
 | `autoAimIgnoreWalls` | boolean | `false` | — | 是否穿墙索敌 |
 

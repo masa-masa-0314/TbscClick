@@ -249,6 +249,8 @@ public class Compat {
                                     mod.getAutoAimOffsetFactor(),
                                     mod.getAutoAimDurationTicks(),
                                     mod.getAutoAimSearchDelayMs(),
+                                    mod.getAutoAimMinPitchDeg(),
+                                    mod.getAutoAimMaxPitchDeg(),
                                     mod.isAutoAimHostileOnly(),
                                     mod.isAutoAimIgnoreWalls(),
                                     rnd);

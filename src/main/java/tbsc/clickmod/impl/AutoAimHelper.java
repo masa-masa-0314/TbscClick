@@ -60,6 +60,8 @@ public final class AutoAimHelper {
             double offsetFactor,
             int durationTicks,
             int searchDelayMs,
+            double minPitchDeg,
+            double maxPitchDeg,
             boolean hostileOnly,
             boolean ignoreWalls,
             Random rnd) {
@@ -134,7 +136,7 @@ public final class AutoAimHelper {
         double eyeZ = mc.player.posZ;
         float[] aimAngles = computeLookAngles(eyeX, eyeY, eyeZ, point[0], point[1], point[2]);
         float targetYaw = aimAngles[0];
-        float targetPitch = aimAngles[1];
+        float targetPitch = clampPitch(aimAngles[1], minPitchDeg, maxPitchDeg);
 
         double distDeg = Compat.angleDistanceDeg(curYaw, curPitch, targetYaw, targetPitch);
         if (!trajectoryActive) {
@@ -153,10 +155,17 @@ public final class AutoAimHelper {
         step++;
         float[] next = Compat.stepHumanRestore(
                 startYaw, startPitch, targetYaw, targetPitch, step, totalSteps, arcAmp, rnd);
+        next[1] = clampPitch(next[1], minPitchDeg, maxPitchDeg);
         if (step >= totalSteps) {
             trajectoryActive = false;
         }
         return next;
+    }
+
+    public static float clampPitch(float pitch, double minPitchDeg, double maxPitchDeg) {
+        float lo = (float) Math.max(-90.0D, Math.min(minPitchDeg, maxPitchDeg));
+        float hi = (float) Math.min(90.0D, Math.max(minPitchDeg, maxPitchDeg));
+        return pitch < lo ? lo : (pitch > hi ? hi : pitch);
     }
 
     private static boolean isValidTarget(
