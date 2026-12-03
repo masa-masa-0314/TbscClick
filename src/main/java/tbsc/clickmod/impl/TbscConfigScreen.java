@@ -72,6 +72,8 @@ public class TbscConfigScreen extends GuiScreen {
         addDouble(0, "autoEatHealthThreshold", "自动进食血量阈值 (半心)", "血量小于等于该值时触发进食 (12.0 = 6颗心)", 12.0D, 1.0D, 20.0D, 1);
         addBool(0, "autoEatLowHunger", "低饥饿值自动吃副手食物", "饥饿值低于阈值时自动吃副手食物 (GUI打开或攻击时不进食)", true);
         addInt(0, "autoEatHungerThreshold", "自动进食饥饿值阈值", "饥饿值小于等于该值时触发进食 (默认 14 = 7格鸡腿)", 14, 1, 20);
+        addInt(0, "eatResumeMinDelayMs", "进食后最小恢复延迟 (ms)", "进食或使用物品结束后至少等待多少毫秒再恢复攻击", 500, 0, 5000);
+        addInt(0, "eatResumeMaxDelayMs", "进食后最大恢复延迟 (ms)", "进食或使用物品结束后最多等待多少毫秒再恢复攻击", 1000, 0, 5000);
 
         // Tab 1: 视角微抖动
         addBool(1, "enableViewJitter", "启用视角微抖动", "自动攻击期间偶尔轻微晃动视角，手动移动鼠标时自动跟随", true);

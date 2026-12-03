@@ -53,6 +53,8 @@ public class Compat {
     private int restoreTotalSteps = 10;
     private float restoreArcAmp = 0.0F;
     private boolean autoEating = false;
+    private boolean wasUsingItemPaused = false;
+    private long eatResumeAtMs = 0L;
     private long lastAttackAtMs = 0L;
     private final AutoAimHelper autoAim = new AutoAimHelper();
 
@@ -117,7 +119,18 @@ public class Compat {
                 autoEating = false;
             }
             boolean usingItemPaused = autoEating || (mod.isPauseAttackWhileEating() && mod.isPlayerUsingItem());
-            boolean allowAttackInCurrentScreen = (!mod.isPauseAutoAttackInGui() || inGame) && guiCooldownPassed && !usingItemPaused;
+            if (usingItemPaused) {
+                wasUsingItemPaused = true;
+            } else if (wasUsingItemPaused) {
+                wasUsingItemPaused = false;
+                int delayMs = randomBetween(mod.getEatResumeMinDelayMs(), mod.getEatResumeMaxDelayMs(), rnd);
+                eatResumeAtMs = delayMs > 0 ? nowMs + delayMs : 0L;
+            }
+            boolean eatCooldownPassed = nowMs >= eatResumeAtMs;
+            boolean allowAttackInCurrentScreen = (!mod.isPauseAutoAttackInGui() || inGame)
+                    && guiCooldownPassed
+                    && !usingItemPaused
+                    && eatCooldownPassed;
 
             /* AUTO LEFT CLICK */
 

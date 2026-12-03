@@ -77,6 +77,8 @@ public class TbscClick implements IClick {
     private double autoEatHealthThreshold = 12.0D;
     private boolean autoEatLowHunger = true;
     private int autoEatHungerThreshold = 14;
+    private int eatResumeMinDelayMs = 500;
+    private int eatResumeMaxDelayMs = 1000;
     private boolean pauseAutoAttackInGui = true;
     private int guiResumeMinDelayMs = 800;
     private int guiResumeMaxDelayMs = 1500;
@@ -177,6 +179,10 @@ public class TbscClick implements IClick {
                 "Automatically eat food from offhand when hunger drops to threshold (pauses when GUI open or attacking)").getBoolean();
         autoEatHungerThreshold = config.get(Configuration.CATEGORY_GENERAL, "autoEatHungerThreshold", 14,
                 "Hunger threshold (0-20, 14 = 7 drumsticks) to trigger offhand auto-eat", 1, 20).getInt();
+        eatResumeMinDelayMs = config.get(Configuration.CATEGORY_GENERAL, "eatResumeMinDelayMs", 500,
+                "Minimum delay in milliseconds after eating/using an item before auto-attack resumes", 0, 10000).getInt();
+        eatResumeMaxDelayMs = config.get(Configuration.CATEGORY_GENERAL, "eatResumeMaxDelayMs", 1000,
+                "Maximum delay in milliseconds after eating/using an item before auto-attack resumes", 0, 10000).getInt();
         pauseAutoAttackInGui = config.get(Configuration.CATEGORY_GENERAL, "pauseAutoAttackInGui", true,
                 "Pause auto left click and smart attack when any GUI screen is open").getBoolean();
         guiResumeMinDelayMs = config.get(Configuration.CATEGORY_GENERAL, "guiResumeMinDelayMs", 800,
@@ -421,6 +427,14 @@ public class TbscClick implements IClick {
 
     public int getAutoEatHungerThreshold() {
         return autoEatHungerThreshold;
+    }
+
+    public int getEatResumeMinDelayMs() {
+        return eatResumeMinDelayMs;
+    }
+
+    public int getEatResumeMaxDelayMs() {
+        return eatResumeMaxDelayMs;
     }
 
     public float getPlayerHealth() {
